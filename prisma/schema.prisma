@@ -1,0 +1,293 @@
+// NusaJejak — skema basis data
+// Bounded Context A: Cultural Narrative & Exchange  (Destination, CulturalStory, CulturalContribution, CulturalEvent, EventRegistration)
+// Bounded Context B: Location & Transit Access        (TransitPoint; koordinat Destination sebagai Location)
+// Pendukung: User, Favorite, ExternalSource, IntegrationCache, IntegrationLog, ContentReport
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  TRAVELER
+  CONTRIBUTOR
+  ADMIN
+}
+
+enum CulturalCategory {
+  KAMPUNG_ADAT
+  SITUS_SEJARAH
+  ALAM_BUDAYA
+  RELIGI_RITUAL
+  KERAJINAN
+}
+
+enum ContentStatus {
+  PENDING
+  PUBLISHED
+  REJECTED
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+enum RegistrationStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+enum TransitKind {
+  BUS_STOP
+  BUS_STATION
+  TRAIN_STATION
+  FERRY_TERMINAL
+  AIRPORT
+  OTHER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         Role     @default(TRAVELER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  favorites     Favorite[]
+  contributions CulturalContribution[] @relation("ContributionAuthor")
+  reviewed      CulturalContribution[] @relation("ContributionReviewer")
+  stories       CulturalStory[]
+  events        CulturalEvent[]
+  registrations EventRegistration[]
+  reports       ContentReport[]
+}
+
+model Destination {
+  id             String           @id @default(cuid())
+  slug           String           @unique
+  name           String
+  province       String
+  regency        String
+  category       CulturalCategory
+  summary        String
+  overview       String
+  etiquette      String[]
+  latitude       Float
+  longitude      Float
+  coverImageUrl  String?
+  coverCredit    String?
+  wikipediaTitle String?
+  wikipediaLang  String           @default("id")
+  isSample       Boolean          @default(false)
+  isPublished    Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  images          DestinationImage[]
+  stories         CulturalStory[]
+  contributions   CulturalContribution[]
+  events          CulturalEvent[]
+  favorites       Favorite[]
+  transitPoints   TransitPoint[]
+  externalSources ExternalSource[]
+
+  @@index([province])
+  @@index([category])
+}
+
+model DestinationImage {
+  id            String      @id @default(cuid())
+  destinationId String
+  url           String
+  caption       String?
+  credit        String?
+  sortOrder     Int         @default(0)
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@index([destinationId])
+}
+
+/// Narasi budaya yang sudah terbit dan tampil publik.
+model CulturalStory {
+  id             String                @id @default(cuid())
+  destinationId  String
+  authorId       String?
+  contributionId String?               @unique
+  title          String
+  body           String
+  source         String
+  imageUrl       String?
+  isHidden       Boolean               @default(false)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  destination    Destination           @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  author         User?                 @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  contribution   CulturalContribution? @relation(fields: [contributionId], references: [id], onDelete: SetNull)
+  reports        ContentReport[]
+
+  @@index([destinationId, isHidden])
+}
+
+/// Kiriman kontributor dengan moderasi ringan (PENDING -> PUBLISHED / REJECTED).
+model CulturalContribution {
+  id            String         @id @default(cuid())
+  contributorId String
+  destinationId String
+  title         String
+  body          String
+  source        String
+  imageUrl      String?
+  status        ContentStatus  @default(PENDING)
+  reviewNote    String?
+  reviewedById  String?
+  reviewedAt    DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  contributor   User           @relation("ContributionAuthor", fields: [contributorId], references: [id], onDelete: Cascade)
+  reviewedBy    User?          @relation("ContributionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  destination   Destination    @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  story         CulturalStory?
+
+  @@index([status])
+  @@index([contributorId])
+}
+
+model CulturalEvent {
+  id            String              @id @default(cuid())
+  organizerId   String
+  destinationId String
+  title         String
+  description   String
+  meetingPoint  String
+  startAt       DateTime
+  endAt         DateTime
+  capacity      Int?
+  status        EventStatus         @default(PUBLISHED)
+  isSample      Boolean             @default(false)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  organizer     User                @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  destination   Destination         @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  registrations EventRegistration[]
+
+  @@index([status, startAt])
+  @@index([destinationId])
+  @@index([organizerId])
+}
+
+model EventRegistration {
+  id           String             @id @default(cuid())
+  eventId      String
+  userId       String
+  fullName     String
+  email        String
+  phone        String
+  participants Int                @default(1)
+  note         String?
+  status       RegistrationStatus @default(CONFIRMED)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  event        CulturalEvent      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+}
+
+model Favorite {
+  userId        String
+  destinationId String
+  createdAt     DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@id([userId, destinationId])
+  @@index([destinationId])
+}
+
+model ContentReport {
+  id         String        @id @default(cuid())
+  storyId    String
+  reporterId String
+  reason     String
+  status     ReportStatus  @default(OPEN)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  story      CulturalStory @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  reporter   User          @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, reporterId])
+  @@index([status])
+}
+
+/// Titik transit hasil normalisasi Overpass (Location & Transit Access Context).
+model TransitPoint {
+  id             String      @id @default(cuid())
+  destinationId  String
+  osmRef         String
+  name           String?
+  kind           TransitKind
+  latitude       Float
+  longitude      Float
+  distanceMeters Int
+  fetchedAt      DateTime    @default(now())
+  destination    Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@unique([destinationId, osmRef])
+  @@index([destinationId, distanceMeters])
+}
+
+/// Atribusi referensi eksternal (mis. Wikipedia) per destinasi.
+model ExternalSource {
+  id            String      @id @default(cuid())
+  destinationId String
+  provider      String
+  title         String
+  url           String
+  lang          String
+  extract       String
+  license       String
+  thumbnailUrl  String?
+  fetchedAt     DateTime    @default(now())
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@unique([destinationId, provider])
+}
+
+model IntegrationCache {
+  key       String   @id
+  provider  String
+  payload   Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+model IntegrationLog {
+  id         String   @id @default(cuid())
+  provider   String
+  operation  String
+  outcome    String
+  durationMs Int
+  httpStatus Int?
+  message    String?
+  createdAt  DateTime @default(now())
+
+  @@index([provider, createdAt])
+}

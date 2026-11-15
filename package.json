@@ -1,0 +1,45 @@
+{
+  "name": "nusajejak",
+  "private": true,
+  "version": "0.1.0",
+  "description": "NusaJejak — platform wisata tersembunyi & pertukaran budaya Nusantara",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "db:local": "node scripts/local-postgres.mjs",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "prisma db seed",
+    "dev:api": "npm run dev -w @nusajejak/api",
+    "dev:web": "npm run dev -w @nusajejak/web",
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev:api\" \"npm run dev:web\"",
+    "build": "npm run build -w @nusajejak/api && npm run build -w @nusajejak/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test -w @nusajejak/api",
+    "test:e2e": "playwright test",
+    "postinstall": "prisma generate"
+  },
+  "prisma": {
+    "schema": "prisma/schema.prisma",
+    "seed": "tsx --env-file-if-exists=.env prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "bcryptjs": "^3.0.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "concurrently": "^9.2.0",
+    "embedded-postgres": "17.11.0-beta.19",
+    "prisma": "6.19.3",
+    "tsx": "^4.20.0",
+    "typescript": "5.9.3"
+  }
+}
