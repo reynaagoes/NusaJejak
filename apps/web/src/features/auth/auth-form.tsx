@@ -55,7 +55,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       <p className="mt-1 text-sm text-ink-muted">
         {isRegister ? "Simpan destinasi favorit, ikuti kegiatan budaya, atau bagikan cerita lokal." : "Selamat datang kembali."}
       </p>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4">
+      <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4">
         {isRegister && (
           <Field label="Nama" htmlFor="name" error={err.name?.message} required>
             <Input id="name" autoComplete="name" aria-invalid={!!err.name} {...register("name")} />

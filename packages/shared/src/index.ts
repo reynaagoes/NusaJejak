@@ -62,6 +62,61 @@ export const TRANSIT_KIND_LABEL: Record<TransitKind, string> = {
   OTHER: "Titik Transit Lain",
 };
 
+/**
+ * Kelompok pulau (lapisan presentasi Jelajah Nusantara). Pemetaan provinsi -> kelompok
+ * mengikuti pembagian administratif; tidak mengubah model domain.
+ */
+export const REGIONS = [
+  {
+    id: "sumatra",
+    name: "Sumatra",
+    intro: "Pulau besar di barat Nusantara beserta gugusan Kepulauan Riau dan Bangka Belitung.",
+    provinces: ["Aceh", "Sumatera Utara", "Sumatera Barat", "Riau", "Kepulauan Riau", "Jambi", "Bengkulu", "Sumatera Selatan", "Kepulauan Bangka Belitung", "Lampung"],
+  },
+  {
+    id: "jawa",
+    name: "Jawa",
+    intro: "Pulau terpadat di Indonesia, dari Banten di ujung barat hingga Jawa Timur dan Madura.",
+    provinces: ["Banten", "DKI Jakarta", "Jawa Barat", "Jawa Tengah", "DI Yogyakarta", "Jawa Timur"],
+  },
+  {
+    id: "kalimantan",
+    name: "Kalimantan",
+    intro: "Bagian Indonesia dari Pulau Borneo, dengan sungai-sungai besar dan hutan hujan tropis.",
+    provinces: ["Kalimantan Barat", "Kalimantan Tengah", "Kalimantan Selatan", "Kalimantan Timur", "Kalimantan Utara"],
+  },
+  {
+    id: "sulawesi",
+    name: "Sulawesi",
+    intro: "Pulau berbentuk khas dengan empat semenanjung, beserta kepulauan di sekitarnya.",
+    provinces: ["Sulawesi Utara", "Gorontalo", "Sulawesi Tengah", "Sulawesi Barat", "Sulawesi Selatan", "Sulawesi Tenggara"],
+  },
+  {
+    id: "bali-nusa-tenggara",
+    name: "Bali & Nusa Tenggara",
+    intro: "Rangkaian pulau dari Bali hingga Timor, membentang di selatan Nusantara.",
+    provinces: ["Bali", "Nusa Tenggara Barat", "Nusa Tenggara Timur"],
+  },
+  {
+    id: "maluku",
+    name: "Maluku",
+    intro: "Gugusan pulau di timur Nusantara yang dalam sejarah dikenal sebagai Kepulauan Rempah.",
+    provinces: ["Maluku", "Maluku Utara"],
+  },
+  {
+    id: "papua",
+    name: "Papua",
+    intro: "Bagian barat Pulau Papua dan pulau-pulau di sekitarnya, di ujung timur Indonesia.",
+    provinces: ["Papua", "Papua Barat", "Papua Barat Daya", "Papua Tengah", "Papua Pegunungan", "Papua Selatan"],
+  },
+] as const;
+export type RegionId = (typeof REGIONS)[number]["id"];
+export const REGION_IDS = REGIONS.map((r) => r.id) as unknown as readonly [RegionId, ...RegionId[]];
+export function regionOfProvince(province: string): RegionId | null {
+  const p = province.trim().toLowerCase();
+  return REGIONS.find((r) => r.provinces.some((x) => x.toLowerCase() === p))?.id ?? null;
+}
+
 /** Mode rute yang benar-benar didukung penyedia OSRM yang dikonfigurasi. */
 export const ROUTE_MODES = ["driving", "foot"] as const;
 export type RouteMode = (typeof ROUTE_MODES)[number];
@@ -115,6 +170,7 @@ export const destinationQuerySchema = z.object({
   q: z.string().trim().max(80).optional(),
   province: z.string().trim().max(80).optional(),
   category: z.enum(CATEGORIES).optional(),
+  region: z.enum(REGION_IDS).optional(),
   page: z.coerce.number().int().min(1).max(500).default(1),
   pageSize: z.coerce.number().int().min(1).max(48).default(9),
 });
@@ -270,13 +326,17 @@ export interface DestinationCardDTO {
   coverImageUrl: string | null;
   coverCredit: string | null;
   isSample: boolean;
+  latitude: number;
+  longitude: number;
+}
+
+export interface StoryHighlightDTO extends CulturalStoryDTO {
+  destination: { id: string; name: string; slug: string; province: string; coverImageUrl: string | null };
 }
 
 export interface DestinationDetailDTO extends DestinationCardDTO {
   overview: string;
   etiquette: string[];
-  latitude: number;
-  longitude: number;
   wikipediaTitle: string | null;
   images: { id: string; url: string; caption: string | null; credit: string | null }[];
   stories: CulturalStoryDTO[];

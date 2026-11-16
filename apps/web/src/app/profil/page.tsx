@@ -96,7 +96,7 @@ function ProfileForm({ user, onSaved }: { user: UserDTO; onSaved: (u: UserDTO) =
   return (
     <Card className="p-6">
       <h2 className="text-lg font-bold">Informasi Akun</h2>
-      <form
+      <form method="post"
         noValidate
         className="mt-4 space-y-4"
         onSubmit={handleSubmit(async (v) => {
@@ -167,7 +167,7 @@ function PasswordForm() {
   return (
     <Card className="p-6">
       <h2 className="text-lg font-bold">Ubah Kata Sandi</h2>
-      <form
+      <form method="post"
         className="mt-4 space-y-4"
         onSubmit={handleSubmit(async (v) => {
           setMsg(null);

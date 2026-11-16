@@ -68,6 +68,17 @@ describe("Autentikasi", () => {
     expect(res.status).toBe(401);
   });
 
+  it("rate limit: login dibatasi, tetapi /me tidak (regresi penguncian pengguna)", async () => {
+    const limited = buildTestApp().container;
+    const { createApp } = await import("../../src/app.js");
+    const app2 = createApp(limited, { rateLimit: true });
+    for (let i = 0; i < 40; i++) await request(app2).get("/api/auth/me");
+    expect((await request(app2).get("/api/auth/me")).status).toBe(401); // bukan 429
+    let last = 0;
+    for (let i = 0; i < 31; i++) last = (await request(app2).post("/api/auth/login").send({ email: "x@test.local", password: "salah" })).status;
+    expect(last).toBe(429);
+  });
+
   it("logout menghapus cookie sesi", async () => {
     const u = await createUser();
     const agent = await loginAs(app, u.email);

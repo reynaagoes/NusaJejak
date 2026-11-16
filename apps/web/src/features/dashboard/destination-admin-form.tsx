@@ -46,7 +46,7 @@ export function DestinationAdminForm({ onCreated }: { onCreated: () => void }) {
   const fe = (k: string) => fields[k];
   return (
     <Card className="mb-6 p-6">
-      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
+      <form method="post" onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
         <Field label="Nama" htmlFor="d-name" error={fe("name")} required><Input id="d-name" name="name" /></Field>
         <Field label="Slug URL" htmlFor="d-slug" error={fe("slug")} hint="mis. kampung-adat-contoh" required><Input id="d-slug" name="slug" /></Field>
         <Field label="Provinsi" htmlFor="d-prov" error={fe("province")} required><Input id="d-prov" name="province" /></Field>

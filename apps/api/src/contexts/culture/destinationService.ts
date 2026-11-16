@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import type { DestinationDetailDTO, DestinationQuery, Paginated, DestinationCardDTO } from "@nusajejak/shared";
+import { REGIONS, type DestinationDetailDTO, type DestinationQuery, type Paginated, type DestinationCardDTO } from "@nusajejak/shared";
 import { notFound } from "../../lib/errors.js";
 import type { Db } from "../../lib/prisma.js";
 import { toDestinationCard, toEventSummary, toStoryDTO, eventInclude } from "./mappers.js";
@@ -19,6 +19,10 @@ export class DestinationService {
       ];
     }
     if (q.province) where.province = { equals: q.province, mode: "insensitive" };
+    else if (q.region) {
+      const provinces = REGIONS.find((r) => r.id === q.region)?.provinces ?? [];
+      where.province = { in: [...provinces], mode: "insensitive" };
+    }
     if (q.category) where.category = q.category;
 
     const [total, rows] = await this.db.$transaction([

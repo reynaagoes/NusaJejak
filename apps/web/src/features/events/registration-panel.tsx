@@ -142,7 +142,7 @@ export function RegistrationPanel({ event }: { event: EventDetailDTO }) {
     <Card className="p-6">
       <h2 className="text-lg font-bold">Formulir Pendaftaran</h2>
       <p className="mt-1 text-sm text-ink-muted">Gratis · tanpa pembayaran.</p>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-5 space-y-4">
+      <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="mt-5 space-y-4">
         <Field label="Nama lengkap" htmlFor="fullName" error={err.fullName?.message} required>
           <Input id="fullName" autoComplete="name" aria-invalid={!!err.fullName} {...register("fullName")} />
         </Field>

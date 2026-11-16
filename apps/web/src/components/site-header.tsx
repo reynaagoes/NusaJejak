@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { Compass, Heart, Home, LayoutDashboard, LogOut, Users, UserRound } from "lucide-react";
 import { useAuth } from "@/features/auth/auth-context";
 import { cn } from "@/lib/cn";
@@ -38,13 +40,27 @@ export function SiteHeader() {
   const path = usePathname();
   const router = useRouter();
   const { user, loading, logout } = useAuth();
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 24);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-ocean-800/10 bg-cream-100/90 backdrop-blur">
+    <header className="sticky top-0 z-40 px-0 transition-[padding] duration-300 md:px-4 md:data-[scrolled=true]:pt-3" data-scrolled={scrolled}>
       <a href="#konten" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:rounded focus:bg-white focus:px-3 focus:py-2">
         Lewati ke konten
       </a>
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div
+        className={cn(
+          "mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 transition-all duration-300 sm:px-6",
+          scrolled
+            ? "border-b border-ocean-800/10 bg-cream-50/85 shadow-[0_10px_30px_-18px_rgba(18,59,82,0.45)] backdrop-blur-xl md:rounded-full md:border md:border-white/60"
+            : "border-b border-ocean-800/10 bg-cream-100/95 md:border-transparent md:bg-cream-100/0",
+        )}
+      >
         <Logo />
         <nav aria-label="Navigasi utama" className="hidden md:block">
           <ul className="flex items-center gap-1">
@@ -54,11 +70,14 @@ export function SiteHeader() {
                   href={n.href}
                   aria-current={isActive(path, n.href) ? "page" : undefined}
                   className={cn(
-                    "rounded-full px-3.5 py-2 text-sm font-semibold transition-colors",
-                    isActive(path, n.href) ? "bg-ocean-800 text-white" : "text-ocean-800 hover:bg-ocean-50",
+                    "relative isolate rounded-full px-3.5 py-2 text-sm font-semibold transition-colors",
+                    isActive(path, n.href) ? "text-white" : "text-ocean-800 hover:bg-ocean-50",
                   )}
                 >
-                  {n.label}
+                  {isActive(path, n.href) && (
+                    <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full bg-ocean-800" transition={{ type: "spring", stiffness: 380, damping: 32 }} />
+                  )}
+                  <span className="relative">{n.label}</span>
                 </Link>
               </li>
             ))}
@@ -116,8 +135,9 @@ export function BottomNav() {
               <Link
                 href={n.href}
                 aria-current={active ? "page" : undefined}
-                className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold", active ? "text-teal-700" : "text-ink-muted")}
+                className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold", active ? "text-teal-700" : "text-ink-muted")}
               >
+                {active && <motion.span layoutId="bottom-pill" className="absolute top-0 h-0.5 w-8 rounded-full bg-teal-600" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
                 <n.icon className={cn("size-5", active && "stroke-[2.5]")} aria-hidden />
                 {n.short ?? n.label}
               </Link>

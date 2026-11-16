@@ -35,6 +35,8 @@ export const toDestinationCard = (d: Destination): DestinationCardDTO => ({
   coverImageUrl: d.coverImageUrl,
   coverCredit: d.coverCredit,
   isSample: d.isSample,
+  latitude: d.latitude,
+  longitude: d.longitude,
 });
 
 export const toStoryDTO = (s: CulturalStory & { author: Pick<User, "name"> | null }): CulturalStoryDTO => ({

@@ -1,6 +1,6 @@
 import request from "supertest";
 import { beforeAll, describe, expect, it } from "vitest";
-import { buildTestApp, createDestination, createUser, json, loginAs, resetDb } from "../helpers.js";
+import { buildTestApp, createDestination, createUser, db, json, loginAs, resetDb } from "../helpers.js";
 
 const { app, fake } = buildTestApp();
 
@@ -32,6 +32,26 @@ describe("Destinasi", () => {
     expect(cat.body.items[0].slug).toBe("pulau-penyengat");
     const prov = await request(app).get("/api/destinations?province=bali");
     expect(prov.body.items[0].slug).toBe("tenganan");
+  });
+
+  it("filter kelompok pulau (region) memetakan provinsi; region tak dikenal 400", async () => {
+    const jawa = await request(app).get("/api/destinations?region=jawa");
+    expect(jawa.body.items.map((d: { slug: string }) => d.slug)).toEqual(["kampung-naga"]);
+    expect(jawa.body.items[0]).toHaveProperty("latitude");
+    const bnt = await request(app).get("/api/destinations?region=bali-nusa-tenggara");
+    expect(bnt.body.total).toBe(1);
+    expect((await request(app).get("/api/destinations?region=papua")).body.total).toBe(0);
+    expect((await request(app).get("/api/destinations?region=atlantis")).status).toBe(400);
+  });
+
+  it("sorotan cerita hanya menampilkan cerita terbit & tidak tersembunyi", async () => {
+    const d = await createDestination({ slug: "dest-cerita" });
+    await db.culturalStory.create({ data: { destinationId: d.id, title: "Tampil", body: "Isi", source: "Sumber" } });
+    await db.culturalStory.create({ data: { destinationId: d.id, title: "Tersembunyi", body: "Isi", source: "Sumber", isHidden: true } });
+    const res = await request(app).get("/api/stories?limit=10");
+    expect(res.status).toBe(200);
+    expect(res.body.items.map((s: { title: string }) => s.title)).toEqual(["Tampil"]);
+    expect(res.body.items[0].destination.slug).toBe("dest-cerita");
   });
 
   it("kategori tidak valid ditolak (400)", async () => {

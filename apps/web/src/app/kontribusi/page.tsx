@@ -93,7 +93,7 @@ function ContributionInner() {
             Status: menunggu tinjauan admin. Anda dapat memantau statusnya di samping.
           </Alert>
         )}
-        <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <form method="post" noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
           <Field label="Destinasi" htmlFor="destinationId" error={err.destinationId?.message} required>
             <Select id="destinationId" aria-invalid={!!err.destinationId} {...register("destinationId")}>
               <option value="">Pilih destinasi…</option>

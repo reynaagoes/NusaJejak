@@ -15,6 +15,7 @@ import { profileRoutes } from "./routes/profile.js";
 import { locationRoutes } from "./routes/location.js";
 import { adminRoutes } from "./routes/admin.js";
 import { publicRoutes } from "./routes/public.js";
+import { storyRoutes } from "./routes/stories.js";
 
 export function createApp(c: Container, opts: { rateLimit?: boolean } = {}) {
   const app = express();
@@ -39,8 +40,12 @@ export function createApp(c: Container, opts: { rateLimit?: boolean } = {}) {
     res.status(db === "ok" ? 200 : 503).json({ status: db === "ok" ? "ok" : "degraded", db, time: new Date().toISOString() });
   });
 
-  app.use("/api/auth", limiters.auth, authRoutes(c));
+  // Batas ketat hanya untuk login/daftar (anti brute-force). /me & /logout dipanggil di setiap
+  // halaman sehingga tidak boleh ikut dibatasi — jika ikut, pengguna normal terkunci setelah ~30 halaman.
+  app.use(["/api/auth/login", "/api/auth/register"], limiters.auth);
+  app.use("/api/auth", authRoutes(c));
   app.use("/api/destinations", destinationRoutes(c, limiters));
+  app.use("/api/stories", storyRoutes(c));
   app.use("/api/events", eventRoutes(c, limiters));
   app.use("/api/contributions", contributionRoutes(c, limiters));
   app.use("/api/favorites", favoriteRoutes(c));

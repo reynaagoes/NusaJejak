@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SearchX } from "lucide-react";
-import { CATEGORIES, CATEGORY_LABEL, type DestinationCardDTO, type Paginated } from "@nusajejak/shared";
+import { CATEGORIES, CATEGORY_LABEL, REGIONS, type DestinationCardDTO, type Paginated } from "@nusajejak/shared";
 import { DestinationCard } from "@/components/cards";
 import { Alert, Button, Container, EmptyState, Input, PageHeader, Select, buttonClass } from "@/components/ui";
 import { serverApiSafe } from "@/lib/server-api";
@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Jelajahi Destinasi" };
 
-type SP = Promise<{ q?: string; province?: string; category?: string; page?: string }>;
+type SP = Promise<{ q?: string; province?: string; category?: string; region?: string; page?: string }>;
 
 export default async function ExplorePage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
@@ -17,6 +17,8 @@ export default async function ExplorePage({ searchParams }: { searchParams: SP }
   if (sp.q) params.set("q", sp.q);
   if (sp.province) params.set("province", sp.province);
   if (sp.category && (CATEGORIES as readonly string[]).includes(sp.category)) params.set("category", sp.category);
+  const region = REGIONS.find((r) => r.id === sp.region);
+  if (region && !sp.province) params.set("region", region.id);
   params.set("page", String(Math.max(1, Number(sp.page) || 1)));
   params.set("pageSize", "9");
 
@@ -31,12 +33,24 @@ export default async function ExplorePage({ searchParams }: { searchParams: SP }
     n.delete("pageSize");
     return `/jelajahi?${n}`;
   };
-  const hasFilter = !!(sp.q || sp.province || sp.category);
+  const hasFilter = !!(sp.q || sp.province || sp.category || region);
 
   return (
     <>
-      <PageHeader title="Jelajahi Destinasi" description="Cari berdasarkan nama, wilayah, atau kategori budaya.">
-        <form role="search" aria-label="Filter destinasi" className="mt-6 grid gap-3 sm:grid-cols-[1fr_200px_200px_auto]">
+      <PageHeader
+        title={region && !sp.province ? `Jelajahi ${region.name}` : "Jelajahi Destinasi"}
+        description={region && !sp.province ? region.intro : "Cari berdasarkan nama, wilayah, atau kategori budaya."}
+      >
+        <form role="search" aria-label="Filter destinasi" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_180px_180px_180px_auto]">
+          <div>
+            <label htmlFor="region" className="sr-only">Kelompok pulau</label>
+            <Select id="region" name="region" defaultValue={region?.id ?? ""}>
+              <option value="">Semua pulau</option>
+              {REGIONS.map((r) => (
+                <option key={r.id} value={r.id}>{r.name}</option>
+              ))}
+            </Select>
+          </div>
           <div>
             <label htmlFor="q" className="sr-only">Kata kunci</label>
             <Input id="q" name="q" defaultValue={sp.q} placeholder="Nama destinasi, kabupaten…" />

@@ -66,7 +66,7 @@ export function EventForm({ initial }: { initial?: EventDetailDTO }) {
 
   return (
     <Card className="p-6 sm:p-8">
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="grid gap-5 sm:grid-cols-2">
+      <form method="post" noValidate onSubmit={handleSubmit(onSubmit)} className="grid gap-5 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Field label="Judul kegiatan" htmlFor="title" error={err.title?.message} required>
             <Input id="title" aria-invalid={!!err.title} {...register("title", { required: "Judul wajib diisi" })} />
