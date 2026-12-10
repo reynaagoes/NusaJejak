@@ -41,5 +41,9 @@
     "prisma": "^6.19.3",
     "tsx": "^4.20.0",
     "typescript": "5.9.3"
+  },
+  "optionalDependencies": {
+    "@tailwindcss/oxide-linux-x64-gnu": "^4.3.5",
+    "lightningcss-linux-x64-gnu": "^1.33.0"
   }
 }
