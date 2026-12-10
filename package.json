@@ -38,7 +38,7 @@
     "@playwright/test": "1.65.1",
     "concurrently": "^9.2.0",
     "embedded-postgres": "17.11.0-beta.19",
-    "prisma": "6.19.3",
+    "prisma": "^6.19.3",
     "tsx": "^4.20.0",
     "typescript": "5.9.3"
   }
