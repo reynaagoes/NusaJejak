@@ -24,7 +24,7 @@
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test -w @nusajejak/api",
     "test:e2e": "playwright test",
-    "postinstall": "prisma generate"
+    "postinstall": "npx prisma generate"
   },
   "prisma": {
     "schema": "prisma/schema.prisma",
