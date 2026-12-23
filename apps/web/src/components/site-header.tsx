@@ -29,7 +29,7 @@ export function Logo({ light }: { light?: boolean }) {
         <Image src="/mascot.png" alt="Maskot Hanya Mau Tau" fill sizes="36px" className="object-cover" />
       </span>
       <span className={cn("text-lg font-extrabold tracking-tight", light ? "text-white" : "text-ocean-800")}>
-        Hanya<span className={light ? "text-sunny-400" : "text-terracotta-500"}>MauTau</span>
+        Hanya<span className="text-terracotta-500">MauTau</span>
       </span>
     </Link>
   );

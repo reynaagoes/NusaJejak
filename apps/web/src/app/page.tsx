@@ -28,6 +28,17 @@ export default async function HomePage() {
     topicCounts.set(t, (topicCounts.get(t) ?? 0) + 1);
   }
 
+  const activeTopics = CURIOSITY_TOPICS.filter((t) => (topicCounts.get(t.id) ?? 0) > 0);
+  const topicsToShow = activeTopics.length > 0 ? activeTopics : CURIOSITY_TOPICS;
+  const topicGridCols =
+    topicsToShow.length === 1
+      ? "grid-cols-1 max-w-md"
+      : topicsToShow.length === 2
+        ? "grid-cols-1 sm:grid-cols-2"
+        : topicsToShow.length === 3
+          ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+          : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4";
+
   return (
     <>
       <Hero image="/hero-bg.jpg" credit={null} name={null} />
@@ -65,8 +76,8 @@ export default async function HomePage() {
         <Reveal>
           <SectionHeading eyebrow="Kategori Bahasan" title="Lagi penasaran soal apa?" />
         </Reveal>
-        <Stagger as="ul" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {CURIOSITY_TOPICS.map((t) => {
+        <Stagger as="ul" className={`grid gap-4 ${topicGridCols}`}>
+          {topicsToShow.map((t) => {
             const Icon = TOPIC_ICON[t.id];
             const count = topicCounts.get(t.id) ?? 0;
             return (

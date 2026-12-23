@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
-import { ExternalLink, Eye, Play, Radio, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ExternalLink, Eye, Film, Play, Radio, Smartphone, X } from "lucide-react";
 import type { YouTubeChannelData, YouTubeVideo } from "@/lib/youtube";
 import { cn } from "@/lib/cn";
 
@@ -20,6 +20,143 @@ function formatPublished(iso: string): string {
   return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 }
 
+/**
+ * Thumbnail cerdas dengan fallback otomatis:
+ * maxresdefault.jpg -> sddefault.jpg -> hqdefault.jpg.
+ * Mendeteksi juga placeholder abu-abu 120x90 dari YouTube saat maxres tidak tersedia.
+ * Untuk Shorts yang fallback ke 4:3 hqdefault/sddefault, skala diperbesar halus agar
+ * bebas bar hitam kiri-kanan (pillarboxing).
+ */
+function YouTubeThumb({ video, isShortCard }: { video: YouTubeVideo; isShortCard: boolean }) {
+  const candidates = useMemo(() => {
+    const list = [
+      `https://i.ytimg.com/vi/${video.id}/maxresdefault.jpg`,
+      `https://i.ytimg.com/vi/${video.id}/sddefault.jpg`,
+      `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`,
+    ];
+    if (video.thumbnailUrl && !list.includes(video.thumbnailUrl)) {
+      list.push(video.thumbnailUrl);
+    }
+    return list;
+  }, [video.id, video.thumbnailUrl]);
+
+  const [idx, setIdx] = useState(0);
+  const src = candidates[Math.min(idx, candidates.length - 1)]!;
+  const isFourByThreeFallback = src.includes("hqdefault.jpg") || src.includes("sddefault.jpg");
+
+  const advance = () => {
+    setIdx((prev) => (prev < candidates.length - 1 ? prev + 1 : prev));
+  };
+
+  return (
+    <Image
+      src={src}
+      alt={video.title}
+      fill
+      unoptimized
+      sizes={
+        isShortCard
+          ? "(min-width:1024px) 25vw, (min-width:640px) 33vw, 50vw"
+          : "(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
+      }
+      onError={advance}
+      onLoad={(e) => {
+        const img = e.currentTarget;
+        if (img.naturalWidth === 120 && img.naturalHeight === 90 && idx < candidates.length - 1) {
+          advance();
+        }
+      }}
+      className={cn(
+        "object-cover transition-transform duration-300",
+        isShortCard
+          ? isFourByThreeFallback
+            ? "scale-[1.36] group-hover:scale-[1.42]"
+            : "group-hover:scale-105"
+          : isFourByThreeFallback
+            ? "scale-[1.18] group-hover:scale-[1.24]"
+            : "group-hover:scale-105",
+      )}
+    />
+  );
+}
+
+function VideoCard({ v, onPlay, variant }: { v: YouTubeVideo; onPlay: (v: YouTubeVideo) => void; variant: "short" | "video" }) {
+  const isShortCard = variant === "short";
+  const views = formatCompact(v.viewCount);
+
+  return (
+    <article className="group flex flex-col overflow-hidden rounded-[22px] border border-ocean-800/10 bg-white shadow-[var(--shadow-card)] transition-transform duration-300 hover:-translate-y-1">
+      <button
+        type="button"
+        onClick={() => onPlay(v)}
+        className={cn(
+          "relative w-full overflow-hidden bg-ocean-900 text-left focus-visible:outline-none",
+          isShortCard ? "aspect-[4/5]" : "aspect-video",
+        )}
+        aria-label={`Putar ${v.title}`}
+      >
+        <YouTubeThumb video={v} isShortCard={isShortCard} />
+
+        {/* Overlay tipis hanya saat hover supaya teks & wajah thumbnail tetap bersih */}
+        <div className="absolute inset-0 bg-ocean-900/0 transition-colors duration-200 group-hover:bg-ocean-900/15" aria-hidden />
+
+        {/* Badge format di pojok kiri-atas */}
+        <div className="absolute left-2.5 top-2.5 flex gap-1.5">
+          {v.isShort ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-sunny-400 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-ocean-900 shadow-sm">
+              Shorts
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-full bg-ocean-900/85 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur">
+              Video 16:9
+            </span>
+          )}
+        </div>
+
+        {/* Durasi di pojok kiri-bawah */}
+        {v.durationLabel && (
+          <span className="absolute bottom-2.5 left-2.5 rounded-md bg-ocean-900/85 px-1.5 py-0.5 text-[11px] font-bold text-white backdrop-blur">
+            {v.durationLabel}
+          </span>
+        )}
+
+        {/* Tombol Play oranye ringkas di pojok kanan-bawah (tidak menutupi tengah thumbnail) */}
+        <span
+          className="absolute bottom-2.5 right-2.5 grid size-9 place-items-center rounded-full bg-terracotta-500 text-white shadow-md ring-2 ring-white/80 transition-transform duration-200 group-hover:scale-110 group-hover:bg-terracotta-600"
+          aria-hidden
+        >
+          <Play className="ml-0.5 size-4 fill-current" />
+        </span>
+      </button>
+
+      <div className="flex flex-1 flex-col p-4">
+        <h4 className="line-clamp-2 text-sm font-bold leading-snug text-ocean-800 sm:text-base">{v.title}</h4>
+        {!isShortCard && v.description && (
+          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-muted">{v.description}</p>
+        )}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3 text-xs text-ink-muted">
+          <span className="flex items-center gap-3">
+            {views && (
+              <span className="inline-flex items-center gap-1 font-medium">
+                <Eye className="size-3.5" aria-hidden /> {views}
+              </span>
+            )}
+            <span>{formatPublished(v.publishedAt)}</span>
+          </span>
+          <a
+            href={v.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex shrink-0 items-center gap-1 font-bold text-terracotta-600 hover:underline"
+          >
+            YouTube <ExternalLink className="size-3" aria-hidden />
+          </a>
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export function YouTubeChannelSection({ data }: { data: YouTubeChannelData }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [active, setActive] = useState<YouTubeVideo | null>(null);
@@ -33,13 +170,8 @@ export function YouTubeChannelSection({ data }: { data: YouTubeChannelData }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [active]);
 
-  const shortsCount = data.videos.filter((v) => v.isShort).length;
-  const videosCount = data.videos.filter((v) => !v.isShort).length;
-  const filtered = data.videos.filter((v) => {
-    if (filter === "shorts") return v.isShort;
-    if (filter === "videos") return !v.isShort;
-    return true;
-  });
+  const shorts = data.videos.filter((v) => v.isShort);
+  const longVideos = data.videos.filter((v) => !v.isShort);
 
   const subsLabel = formatCompact(data.subscriberCount);
   const totalLabel = formatCompact(data.videoCount);
@@ -105,11 +237,11 @@ export function YouTubeChannelSection({ data }: { data: YouTubeChannelData }) {
             {data.setupHint}
           </p>
           <div className="mt-4 rounded-2xl bg-ocean-900 p-4 font-mono text-xs text-cream-100">
-            <p className="text-sunny-400"># Tambahkan di file .env (root proyek)</p>
-            <p className="mt-1">YOUTUBE_API_KEY=&quot;AIzaSy...&quot;</p>
+            <p className="text-sunny-400"># Tambahkan di file apps/web/.env.local</p>
+            <p className="mt-1">YOUTUBE_CHANNEL_ID=&quot;UC...&quot;</p>
             <p>YOUTUBE_HANDLE=&quot;HanyaMauTau&quot;</p>
-            <p className="mt-2 text-ocean-100/70"># Atau fallback tanpa API key (cukup pakai Channel ID):</p>
-            <p>YOUTUBE_CHANNEL_ID=&quot;UC...&quot;</p>
+            <p className="mt-2 text-ocean-100/70"># Opsional (untuk statistik &amp; durasi penuh):</p>
+            <p>YOUTUBE_API_KEY=&quot;AIzaSy...&quot;</p>
           </div>
           <div className="mt-5 flex flex-wrap gap-3">
             <a
@@ -135,8 +267,8 @@ export function YouTubeChannelSection({ data }: { data: YouTubeChannelData }) {
             {(
               [
                 { id: "all", label: `Semua (${data.videos.length})` },
-                { id: "shorts", label: `Shorts (${shortsCount})` },
-                { id: "videos", label: `Video (${videosCount})` },
+                { id: "videos", label: `Video (${longVideos.length})` },
+                { id: "shorts", label: `Shorts (${shorts.length})` },
               ] as const
             ).map((tab) => {
               const selected = filter === tab.id;
@@ -160,84 +292,67 @@ export function YouTubeChannelSection({ data }: { data: YouTubeChannelData }) {
             })}
           </div>
 
-          {filtered.length === 0 ? (
-            <p className="rounded-2xl bg-white p-6 text-center text-sm text-ink-muted">
-              Belum ada konten di kategori ini.
-            </p>
-          ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.slice(0, 12).map((v) => {
-                const views = formatCompact(v.viewCount);
-                return (
-                  <article
-                    key={v.id}
-                    className="group flex flex-col overflow-hidden rounded-[22px] border border-ocean-800/10 bg-white shadow-[var(--shadow-card)] transition-transform duration-300 hover:-translate-y-1"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setActive(v)}
-                      className="relative aspect-video w-full overflow-hidden bg-ocean-900 text-left focus-visible:outline-none"
-                      aria-label={`Putar ${v.title}`}
-                    >
-                      <Image
-                        src={v.thumbnailUrl}
-                        alt={v.title}
-                        fill
-                        unoptimized
-                        sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
-                        className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <div className="absolute inset-0 grid place-items-center bg-ocean-900/20 transition-colors group-hover:bg-ocean-900/35">
-                        <span className="grid size-12 place-items-center rounded-full bg-terracotta-500 text-white shadow-lg transition-transform group-hover:scale-110">
-                          <Play className="ml-0.5 size-5 fill-current" aria-hidden />
-                        </span>
-                      </div>
-                      <div className="absolute left-3 top-3 flex gap-1.5">
-                        {v.isShort ? (
-                          <span className="rounded-full bg-sunny-400 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-ocean-900">
-                            Shorts
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-ocean-900/85 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur">
-                            Video
-                          </span>
-                        )}
-                      </div>
-                      {v.durationLabel && (
-                        <span className="absolute bottom-2.5 right-2.5 rounded-md bg-ocean-900/85 px-1.5 py-0.5 text-[11px] font-bold text-white">
-                          {v.durationLabel}
-                        </span>
-                      )}
-                    </button>
+          {/* Tab Semua: dipisah jelas menjadi Video Panjang & Shorts agar tidak terasa duplikat */}
+          {filter === "all" && (
+            <div className="space-y-10">
+              {longVideos.length > 0 && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Film className="size-5 text-terracotta-500" aria-hidden />
+                    <h4 className="text-lg font-extrabold text-ocean-800">Video Panjang</h4>
+                    <span className="rounded-full bg-ocean-50 px-2.5 py-0.5 text-xs font-bold text-ocean-800">
+                      {longVideos.length}
+                    </span>
+                  </div>
+                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {longVideos.slice(0, 9).map((v) => (
+                      <VideoCard key={v.id} v={v} onPlay={setActive} variant="video" />
+                    ))}
+                  </div>
+                </div>
+              )}
 
-                    <div className="flex flex-1 flex-col p-4">
-                      <h4 className="line-clamp-2 font-bold leading-snug text-ocean-800">{v.title}</h4>
-                      {v.description && (
-                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-muted">{v.description}</p>
-                      )}
-                      <div className="mt-auto flex items-center justify-between gap-2 pt-3 text-xs text-ink-muted">
-                        <span className="flex items-center gap-3">
-                          {views && (
-                            <span className="inline-flex items-center gap-1 font-medium">
-                              <Eye className="size-3.5" aria-hidden /> {views}
-                            </span>
-                          )}
-                          <span>{formatPublished(v.publishedAt)}</span>
-                        </span>
-                        <a
-                          href={v.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-bold text-terracotta-600 hover:underline"
-                        >
-                          YouTube <ExternalLink className="size-3" aria-hidden />
-                        </a>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+              {shorts.length > 0 && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Smartphone className="size-5 text-terracotta-500" aria-hidden />
+                    <h4 className="text-lg font-extrabold text-ocean-800">Shorts</h4>
+                    <span className="rounded-full bg-sunny-400/50 px-2.5 py-0.5 text-xs font-bold text-ocean-900">
+                      {shorts.length}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                    {shorts.slice(0, 8).map((v) => (
+                      <VideoCard key={v.id} v={v} onPlay={setActive} variant="short" />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
+          )}
+
+          {filter === "videos" && (
+            longVideos.length === 0 ? (
+              <p className="rounded-2xl bg-white p-6 text-center text-sm text-ink-muted">Belum ada video panjang.</p>
+            ) : (
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {longVideos.slice(0, 12).map((v) => (
+                  <VideoCard key={v.id} v={v} onPlay={setActive} variant="video" />
+                ))}
+              </div>
+            )
+          )}
+
+          {filter === "shorts" && (
+            shorts.length === 0 ? (
+              <p className="rounded-2xl bg-white p-6 text-center text-sm text-ink-muted">Belum ada Shorts.</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                {shorts.slice(0, 12).map((v) => (
+                  <VideoCard key={v.id} v={v} onPlay={setActive} variant="short" />
+                ))}
+              </div>
+            )
           )}
         </>
       )}

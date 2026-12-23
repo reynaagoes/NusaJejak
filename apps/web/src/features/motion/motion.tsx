@@ -13,15 +13,15 @@ export const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 export function MotionProvider({ children }: { children: ReactNode }) {
   return (
-    <MotionConfig reducedMotion="user" transition={{ duration: 0.6, ease: EASE_OUT }}>
+    <MotionConfig reducedMotion="user" transition={{ duration: 0.3, ease: EASE_OUT }}>
       {children}
     </MotionConfig>
   );
 }
 
 const revealVariants: Variants = {
-  hidden: { opacity: 0, y: 28 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE_OUT } },
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.28, ease: EASE_OUT } },
 };
 
 /** Muncul saat masuk viewport. */
@@ -32,9 +32,9 @@ export function Reveal({ children, className, delay = 0, as = "div" }: { childre
       className={className}
       initial="hidden"
       whileInView="show"
-      viewport={{ once: true, margin: "0px 0px -12% 0px" }}
+      viewport={{ once: true, amount: 0.05 }}
       variants={revealVariants}
-      transition={{ delay }}
+      transition={{ delay, duration: 0.28, ease: EASE_OUT }}
     >
       {children}
     </Comp>
@@ -42,14 +42,14 @@ export function Reveal({ children, className, delay = 0, as = "div" }: { childre
 }
 
 /** Kontainer yang menganimasikan anak-anaknya secara bertahap. */
-export function Stagger({ children, className, gap = 0.08, as = "div" }: { children: ReactNode; className?: string; gap?: number; as?: "div" | "ul" }) {
+export function Stagger({ children, className, gap = 0.04, as = "div" }: { children: ReactNode; className?: string; gap?: number; as?: "div" | "ul" }) {
   const Comp = motion[as];
   return (
     <Comp
       className={className}
       initial="hidden"
       whileInView="show"
-      viewport={{ once: true, margin: "0px 0px -10% 0px" }}
+      viewport={{ once: true, amount: 0.05 }}
       variants={{ hidden: {}, show: { transition: { staggerChildren: gap } } }}
     >
       {children}
@@ -81,8 +81,8 @@ export function MaskReveal({ children, className, parallax = 40 }: { children: R
       className={cn("relative overflow-hidden", className)}
       initial={{ clipPath: "inset(12% 8% 12% 8% round 28px)", opacity: 0.4 }}
       whileInView={{ clipPath: "inset(0% 0% 0% 0% round 20px)", opacity: 1 }}
-      viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-      transition={{ duration: 1.1, ease: EASE_OUT }}
+      viewport={{ once: true, amount: 0.05 }}
+      transition={{ duration: 0.35, ease: EASE_OUT }}
     >
       <motion.div className="absolute -inset-y-8 inset-x-0" style={{ y }}>
         {children}

@@ -32,9 +32,21 @@ const INDONESIA_REGION_PATHS: Record<CuriosityZone["regionId"], string[]> = {
   maluku_papua: ["maluku", "papua"],
 };
 
-function shapeCenter(bbox: readonly number[]): readonly [number, number] {
-  return [bbox[0]! + bbox[2]! / 2, bbox[1]! + bbox[3]! / 2];
-}
+const INDONESIA_PAD = { x: 24, y: 18, right: 32 };
+const INDO_VB_MIN_X = -INDONESIA_PAD.x;
+const INDO_VB_MIN_Y = -INDONESIA_PAD.y;
+const INDO_VB_W = MAP_WIDTH + INDONESIA_PAD.x + INDONESIA_PAD.right;
+const INDO_VB_H = MAP_HEIGHT + INDONESIA_PAD.y * 2;
+
+/** Koordinat pin terverifikasi tepat di atas daratan masing-masing pulau (berdasarkan poligon geo-data.ts). */
+const INDONESIA_PIN_COORDS: Record<CuriosityZone["regionId"], readonly [number, number]> = {
+  sumatra: [177.4, 182.5],
+  jawa: [360.4, 295.5],
+  kalimantan: [417.5, 152.9],
+  sulawesi: [541.8, 177.7],
+  bali_nt: [480.4, 321.1],
+  maluku_papua: [960.4, 229.2],
+};
 
 function getZoneGeometry(regionId: CuriosityZone["regionId"]) {
   const keys = INDONESIA_REGION_PATHS[regionId];
@@ -54,11 +66,11 @@ function getZoneGeometry(regionId: CuriosityZone["regionId"]) {
   return {
     d: shapes.map((s) => s.d).join(" "),
     bbox,
-    label: shapeCenter(bbox),
+    label: INDONESIA_PIN_COORDS[regionId],
   };
 }
 
-function focusViewBox(bbox: readonly number[], width: number, height: number, desktop: boolean) {
+function focusViewBox(bbox: readonly number[], minX: number, minY: number, width: number, height: number, desktop: boolean) {
   const aspect = width / height;
   const [x, y, w, h] = bbox as [number, number, number, number];
   const pad = Math.max(w, h) * 0.3 + 32;
@@ -70,8 +82,8 @@ function focusViewBox(bbox: readonly number[], width: number, height: number, de
   vh = Math.min(vh, height);
   const cx = x + w / 2 + (desktop ? vw * 0.16 : 0);
   const cy = y + h / 2;
-  const vx = Math.max(0, Math.min(width - vw, cx - vw / 2));
-  const vy = Math.max(0, Math.min(height - vh, cy - vh / 2));
+  const vx = Math.max(minX, Math.min(minX + width - vw, cx - vw / 2));
+  const vy = Math.max(minY, Math.min(minY + height - vh, cy - vh / 2));
   return { str: `${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`, scale: vw / width };
 }
 
@@ -156,8 +168,10 @@ export function CuriosityMap({ videos }: { videos: YouTubeVideo[] }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [playing, selectedId, select]);
 
-  const width = mode === "indonesia" ? MAP_WIDTH : WORLD_WIDTH;
-  const height = mode === "indonesia" ? MAP_HEIGHT : WORLD_HEIGHT;
+  const vbMinX = mode === "indonesia" ? INDO_VB_MIN_X : 0;
+  const vbMinY = mode === "indonesia" ? INDO_VB_MIN_Y : 0;
+  const width = mode === "indonesia" ? INDO_VB_W : WORLD_WIDTH;
+  const height = mode === "indonesia" ? INDO_VB_H : WORLD_HEIGHT;
 
   const selectedMeta = useMemo(() => {
     if (!selectedId) return null;
@@ -200,8 +214,8 @@ export function CuriosityMap({ videos }: { videos: YouTubeVideo[] }) {
   }, [hoveredId, selectedId, mode]);
 
   const focus = selectedMeta
-    ? focusViewBox(selectedMeta.bbox, width, height, desktop)
-    : { str: `0 0 ${width} ${height}`, scale: 1 };
+    ? focusViewBox(selectedMeta.bbox, vbMinX, vbMinY, width, height, desktop)
+    : { str: `${vbMinX} ${vbMinY} ${width} ${height}`, scale: 1 };
 
   return (
     <div className="relative space-y-4">
@@ -391,8 +405,8 @@ export function CuriosityMap({ videos }: { videos: YouTubeVideo[] }) {
                 exit={{ opacity: 0, y: 4 }}
                 className="pointer-events-none absolute hidden -translate-x-1/2 -translate-y-full rounded-xl bg-ocean-900 px-3.5 py-2 text-center shadow-xl ring-1 ring-white/20 md:block"
                 style={{
-                  left: `${(hoverMeta.label[0] / width) * 100}%`,
-                  top: `${Math.max(14, (hoverMeta.label[1] / height) * 100 - 4)}%`,
+                  left: `${((hoverMeta.label[0] - vbMinX) / width) * 100}%`,
+                  top: `${Math.max(14, ((hoverMeta.label[1] - vbMinY) / height) * 100 - 4)}%`,
                 }}
               >
                 <p className="text-xs font-extrabold text-sunny-400">{hoverMeta.name}</p>
