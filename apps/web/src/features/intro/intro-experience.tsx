@@ -21,6 +21,7 @@ function markSeen() {
 export function IntroExperience() {
   const [phase, setPhase] = useState<Phase>("playing");
   const [scene, setScene] = useState(0);
+  const [ready, setReady] = useState(false);
   const finishing = useRef(false);
 
   const finish = useCallback(() => {
@@ -36,6 +37,7 @@ export function IntroExperience() {
       return;
     }
     markSeen();
+    setReady(true);
     document.documentElement.style.overflow = "hidden";
     return () => {
       document.documentElement.style.overflow = "";
@@ -43,12 +45,12 @@ export function IntroExperience() {
   }, []);
 
   useEffect(() => {
-    if (phase !== "playing") return;
+    if (phase !== "playing" || !ready) return;
     const s = INTRO_SCENES[scene];
     if (!s) return;
     const t = setTimeout(() => (scene < INTRO_SCENES.length - 1 ? setScene(scene + 1) : finish()), s.duration);
     return () => clearTimeout(t);
-  }, [scene, phase, finish]);
+  }, [scene, phase, ready, finish]);
 
   useEffect(() => {
     if (phase !== "exiting") return;
@@ -167,9 +169,20 @@ export function IntroExperience() {
       </AnimatePresence>
 
       {/* Indikator adegan */}
-      <div className="absolute bottom-6 right-6 z-10 flex gap-1.5 sm:right-10" aria-hidden>
+      <div className="absolute bottom-6 right-6 z-10 flex items-center gap-2 sm:right-10" aria-hidden>
         {INTRO_SCENES.map((s, i) => (
-          <span key={s.id} className={`h-1 rounded-full transition-all duration-500 ${i === scene ? "w-6 bg-sunny-400" : "w-2 bg-white/30"}`} />
+          <span key={s.id} className="relative h-1.5 w-8 overflow-hidden rounded-full bg-white/25">
+            {i < scene && <span className="absolute inset-0 bg-sunny-400" />}
+            {i === scene && ready && (
+              <motion.span
+                key={`prog-${s.id}`}
+                className="absolute inset-y-0 left-0 bg-sunny-400"
+                initial={{ width: "0%" }}
+                animate={{ width: "100%" }}
+                transition={{ duration: s.duration / 1000, ease: "linear" }}
+              />
+            )}
+          </span>
         ))}
       </div>
 
