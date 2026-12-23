@@ -8,7 +8,7 @@ import { IntroLines, IntroSkipButton, IntroTitle, IntroWorldMap } from "./intro-
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-type Phase = "playing" | "exiting" | "done";
+type Phase = "init" | "playing" | "exiting" | "done";
 
 function markSeen() {
   try {
@@ -19,9 +19,8 @@ function markSeen() {
 }
 
 export function IntroExperience() {
-  const [phase, setPhase] = useState<Phase>("playing");
+  const [phase, setPhase] = useState<Phase>("init");
   const [scene, setScene] = useState(0);
-  const [ready, setReady] = useState(false);
   const finishing = useRef(false);
 
   const finish = useCallback(() => {
@@ -31,40 +30,79 @@ export function IntroExperience() {
     setPhase("exiting");
   }, []);
 
+  // Tentukan apakah intro harus diputar setelah komponen mount di browser.
+  // Mendukung juga event kustom "hmt:replay-intro" dari footer untuk putar ulang kapan saja.
   useEffect(() => {
-    if (document.documentElement.dataset.intro !== "play") {
-      setPhase("done");
-      return;
+    const startIntro = () => {
+      finishing.current = false;
+      setScene(0);
+      setPhase("playing");
+      document.documentElement.dataset.intro = "play";
+      document.documentElement.style.overflow = "hidden";
+    };
+
+    const attr = document.documentElement.dataset.intro;
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem(INTRO_SESSION_KEY) === "1";
+    } catch {
+      seen = false;
     }
-    markSeen();
-    setReady(true);
-    document.documentElement.style.overflow = "hidden";
+
+    if (window.location.pathname === "/" && attr !== "skip" && !seen) {
+      startIntro();
+    } else {
+      document.documentElement.dataset.intro = "skip";
+      setPhase("done");
+    }
+
+    const onReplay = () => {
+      try {
+        sessionStorage.removeItem(INTRO_SESSION_KEY);
+      } catch {
+        /* abaikan */
+      }
+      startIntro();
+    };
+    window.addEventListener("hmt:replay-intro", onReplay);
     return () => {
+      window.removeEventListener("hmt:replay-intro", onReplay);
       document.documentElement.style.overflow = "";
     };
   }, []);
 
+  // Jadwalkan perpindahan adegan hanya saat phase === "playing".
   useEffect(() => {
-    if (phase !== "playing" || !ready) return;
+    if (phase !== "playing") return;
     const s = INTRO_SCENES[scene];
     if (!s) return;
-    const t = setTimeout(() => (scene < INTRO_SCENES.length - 1 ? setScene(scene + 1) : finish()), s.duration);
-    return () => clearTimeout(t);
-  }, [scene, phase, ready, finish]);
+    const t = window.setTimeout(() => {
+      if (scene < INTRO_SCENES.length - 1) {
+        setScene(scene + 1);
+      } else {
+        finish();
+      }
+    }, s.duration);
+    return () => window.clearTimeout(t);
+  }, [scene, phase, finish]);
 
+  // Transisi keluar ke beranda.
   useEffect(() => {
     if (phase !== "exiting") return;
-    const t = setTimeout(() => {
+    const t = window.setTimeout(() => {
       setPhase("done");
       document.documentElement.style.overflow = "";
       document.documentElement.dataset.intro = "skip";
     }, INTRO_EXIT_MS);
-    return () => clearTimeout(t);
+    return () => window.clearTimeout(t);
   }, [phase]);
 
+  // Tutup dengan tombol Escape.
   useEffect(() => {
     if (phase !== "playing") return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && finish();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") finish();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, finish]);
@@ -75,6 +113,7 @@ export function IntroExperience() {
   return (
     <motion.div
       className="nj-intro fixed inset-0 z-[100] overflow-hidden bg-ocean-900 text-white"
+      style={phase === "playing" || phase === "exiting" ? { display: "block" } : undefined}
       role="dialog"
       aria-modal="true"
       aria-label="Intro Hanya Mau Tau"
@@ -93,20 +132,23 @@ export function IntroExperience() {
 
       <IntroWorldMap dim={current.id !== "world"} />
 
-      <AnimatePresence mode="sync">
+      <AnimatePresence mode="wait">
         <motion.div
           key={current.id}
           className="absolute inset-0 flex items-center justify-center px-6 text-center"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0.55 } }}
-          transition={{ duration: 0.75 }}
+          exit={{ opacity: 0, transition: { duration: 0.45 } }}
+          transition={{ duration: 0.6 }}
         >
           {current.id === "world" && (
             <div className="relative drop-shadow-[0_2px_16px_rgba(9,19,36,0.9)]">
-              <div className="absolute -inset-x-16 -inset-y-12 -z-10 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(9,19,36,0.82),rgba(9,19,36,0.48)_55%,transparent_75%)]" aria-hidden />
-              <IntroTitle css text={current.title} className="text-3xl font-extrabold text-cream-50 sm:text-6xl lg:text-7xl" />
-              <IntroLines css lines={current.lines} delay={0.9} className="mx-auto mt-5 max-w-xl text-base text-cream-100/90 sm:text-xl" />
+              <div
+                className="absolute -inset-x-16 -inset-y-12 -z-10 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(9,19,36,0.82),rgba(9,19,36,0.48)_55%,transparent_75%)]"
+                aria-hidden
+              />
+              <IntroTitle text={current.title} className="text-3xl font-extrabold text-cream-50 sm:text-6xl lg:text-7xl" />
+              <IntroLines lines={current.lines} delay={0.55} className="mx-auto mt-5 max-w-xl text-base text-cream-100/90 sm:text-xl" />
             </div>
           )}
 
@@ -115,7 +157,7 @@ export function IntroExperience() {
               <motion.span
                 initial={{ opacity: 0, scale: 0.6, rotate: -12 }}
                 animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                transition={{ duration: 0.8, ease: EASE }}
+                transition={{ duration: 0.7, ease: EASE }}
                 className="mb-5 grid size-16 place-items-center rounded-2xl bg-terracotta-500 text-3xl font-black text-sunny-400 shadow-[0_14px_40px_-10px_rgba(243,82,49,0.75)] ring-2 ring-sunny-400/80"
                 aria-hidden
               >
@@ -129,7 +171,7 @@ export function IntroExperience() {
               <motion.div
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.65, duration: 0.7, ease: EASE }}
+                transition={{ delay: 0.55, duration: 0.6, ease: EASE }}
                 className="mt-7 flex flex-wrap justify-center gap-2.5"
               >
                 {current.pills.map((pill) => (
@@ -149,7 +191,7 @@ export function IntroExperience() {
               <motion.div
                 initial={{ opacity: 0, scale: 0.78, y: 12 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={{ duration: 0.85, ease: EASE }}
+                transition={{ duration: 0.75, ease: EASE }}
                 className="relative mb-6 size-28 overflow-hidden rounded-[28px] bg-terracotta-500 shadow-[0_20px_50px_-14px_rgba(243,82,49,0.7)] ring-4 ring-sunny-400 sm:size-32"
               >
                 <Image src="/mascot.png" alt="Maskot Hanya Mau Tau" fill sizes="128px" className="object-cover" />
@@ -159,7 +201,7 @@ export function IntroExperience() {
                 className="mt-4 text-lg font-semibold text-sunny-400 sm:text-2xl"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.55, duration: 0.7 }}
+                transition={{ delay: 0.45, duration: 0.6 }}
               >
                 {current.subtitle}
               </motion.p>
@@ -173,7 +215,7 @@ export function IntroExperience() {
         {INTRO_SCENES.map((s, i) => (
           <span key={s.id} className="relative h-1.5 w-8 overflow-hidden rounded-full bg-white/25">
             {i < scene && <span className="absolute inset-0 bg-sunny-400" />}
-            {i === scene && ready && (
+            {i === scene && phase === "playing" && (
               <motion.span
                 key={`prog-${s.id}`}
                 className="absolute inset-y-0 left-0 bg-sunny-400"

@@ -28,8 +28,12 @@ export const INTRO_SCENES: IntroScene[] = [
 ];
 
 /** Durasi animasi keluar overlay (ms). */
-export const INTRO_EXIT_MS = 1100;
-export const INTRO_SESSION_KEY = "hmt-world-intro-v2";
+export const INTRO_EXIT_MS = 1000;
+export const INTRO_SESSION_KEY = "hmt-world-intro-v3";
 
-/** Skrip gerbang (dijalankan di <head> sebelum paint). Tanpa JS, atribut tidak diset -> overlay tetap tersembunyi. */
-export const INTRO_GATE_SCRIPT = `try{if(sessionStorage.getItem("${INTRO_SESSION_KEY}")||location.pathname!=="/"||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.intro="skip";else document.documentElement.dataset.intro="play"}catch(e){document.documentElement.dataset.intro="skip"}`;
+/**
+ * Skrip gerbang (dijalankan di <head> sebelum paint).
+ * Hanya melewati intro bila sesi ini sudah selesai menonton atau bukan di beranda (`/`).
+ * Tidak langsung membuang intro pada prefers-reduced-motion (user tetap bisa klik Lewati / Esc).
+ */
+export const INTRO_GATE_SCRIPT = `try{if(sessionStorage.getItem("${INTRO_SESSION_KEY}")==="1"||location.pathname!=="/")document.documentElement.dataset.intro="skip";else document.documentElement.dataset.intro="play"}catch(e){document.documentElement.dataset.intro="play"}`;
