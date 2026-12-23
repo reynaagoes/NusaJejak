@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "upload.wikimedia.org" },
       { protocol: "https", hostname: "thumb.wikimedia.org" },
+      { protocol: "https", hostname: "i.ytimg.com" },
+      { protocol: "https", hostname: "**.ytimg.com" },
+      { protocol: "https", hostname: "img.youtube.com" },
+      { protocol: "https", hostname: "yt3.ggpht.com" },
     ],
   },
   // Browser memanggil /api/* pada origin yang sama -> cookie sesi first-party.

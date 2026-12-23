@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Logo } from "./site-header";
+import { INSTAGRAM_URL, Logo, TIKTOK_URL, YOUTUBE_URL } from "./site-header";
 
 export function SiteFooter() {
   return (
@@ -8,31 +8,45 @@ export function SiteFooter() {
         <div className="md:col-span-2">
           <Logo light />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-ocean-100/80">
-            Platform untuk menemukan destinasi tersembunyi, memahami narasi budaya setempat, dan terhubung dengan kegiatan komunitas
-            di seluruh Nusantara.
+            Tempat nongkrongnya orang yang penasaran. Bahas fakta unik, psikologi, sains sehari-hari, dan cerita tersembunyi di Indonesia dengan bahasa santai tanpa ribet.
           </p>
         </div>
         <div>
           <h2 className="mb-3 text-sm font-bold text-white">Jelajahi</h2>
           <ul className="space-y-2 text-sm">
-            <li><Link className="hover:text-white" href="/jelajahi">Destinasi</Link></li>
-            <li><Link className="hover:text-white" href="/pertukaran-budaya">Pertukaran Budaya</Link></li>
-            <li><Link className="hover:text-white" href="/kontribusi">Kirim Cerita Budaya</Link></li>
+            <li><Link className="hover:text-sunny-400" href="/">Beranda</Link></li>
+            <li><Link className="hover:text-sunny-400" href="/#nusantara">Peta Topik</Link></li>
+            <li><Link className="hover:text-sunny-400" href="/jelajahi">Eksplorasi</Link></li>
+            <li>
+              <a className="hover:text-sunny-400" href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer">
+                YouTube @HanyaMauTau
+              </a>
+            </li>
+            <li>
+              <a className="hover:text-sunny-400" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
+                Instagram @hanyamautau.id
+              </a>
+            </li>
+            <li>
+              <a className="hover:text-sunny-400" href={TIKTOK_URL} target="_blank" rel="noopener noreferrer">
+                TikTok @hanyamautau.id
+              </a>
+            </li>
           </ul>
         </div>
         <div>
-          <h2 className="mb-3 text-sm font-bold text-white">Sumber Data</h2>
+          <h2 className="mb-3 text-sm font-bold text-white">Sumber Konten</h2>
           <ul className="space-y-2 text-sm text-ocean-100/80">
-            <li>Peta: © kontributor OpenStreetMap</li>
-            <li>Rute: OSRM</li>
-            <li>Referensi: Wikipedia (CC BY-SA)</li>
-            <li>Foto: Wikimedia Commons</li>
+            <li>Video &amp; Shorts: YouTube @HanyaMauTau</li>
+            <li>Pemutar: YouTube Embed (nocookie)</li>
+            <li>Peta: Natural Earth (domain publik)</li>
+            <li>Sinkronisasi: YouTube Feed RSS / API</li>
           </ul>
         </div>
       </div>
       <div className="border-t border-white/10">
         <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-ocean-100/60 sm:px-6">
-          © {new Date().getFullYear()} NusaJejak — proyek akademik (PAWM & TST). Data bertanda “Contoh” hanya untuk demonstrasi.
+          © {new Date().getFullYear()} Hanya Mau Tau — Pertanyaan Sepele, Jawaban Bikin Mikir.
         </p>
       </div>
     </footer>

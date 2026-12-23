@@ -1,42 +1,64 @@
 "use client";
 
-/** Komponen presentasi intro: peta kepulauan, tipografi, rangkaian gambar, tombol lewati. */
-import Image from "next/image";
-import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
-import { REGIONS } from "@nusajejak/shared";
-import { MAP_HEIGHT, MAP_WIDTH, REGION_SHAPES } from "@/features/archipelago/geo-data";
-import type { IntroImage } from "./scenes";
+/** Komponen presentasi intro HD: peta dunia Natural Earth (175 negara), garis koneksi, tipografi film. */
+import { motion } from "motion/react";
+import { WORLD_ARCS, WORLD_CONTINENTS, WORLD_HEIGHT, WORLD_WIDTH } from "@/features/archipelago/world-geo";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** Siluet kepulauan (Natural Earth) yang muncul bertahap dengan kedalaman 2.5D. */
-export function IntroArchipelago({ dim }: { dim: boolean }) {
+/** Peta dunia vektor Natural Earth HD (175 negara) dengan warna atlas cerah & koneksi rasa ingin tahu. */
+export function IntroWorldMap({ dim }: { dim: boolean }) {
   return (
     <motion.svg
-      viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
-      className="nj-intro-zoom absolute left-1/2 top-1/2 w-[160vw] max-w-none -translate-x-1/2 -translate-y-1/2 sm:w-[115vw] lg:w-[92vw]"
+      viewBox={`0 0 ${WORLD_WIDTH} ${WORLD_HEIGHT}`}
+      className="nj-intro-zoom absolute left-1/2 top-1/2 w-[165vw] max-w-none -translate-x-1/2 -translate-y-1/2 sm:w-[118vw] lg:w-[94vw]"
       initial={false}
-      animate={{ opacity: dim ? 0.18 : 1 }}
-      transition={{ opacity: { duration: 1.2 } }}
+      animate={{ opacity: dim ? 0.16 : 0.92 }}
+      transition={{ opacity: { duration: 1.1 } }}
       aria-hidden
     >
-      <defs>
-        <linearGradient id="intro-land" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#F7F4EC" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#d9cdb2" stopOpacity="0.85" />
-        </linearGradient>
-      </defs>
-      {REGIONS.map((r, i) => {
-        const shape = REGION_SHAPES[r.id];
-        if (!shape) return null;
-        return (
-          <g key={r.id} className="nj-intro-rise" style={{ animationDelay: `${0.15 + i * 0.12}s` }}>
-            <path d={shape.d} fill="#06192a" opacity={0.8} transform="translate(0 4)" />
-            <path d={shape.d} fill="url(#intro-land)" stroke="rgba(26,163,157,0.6)" strokeWidth={0.6} />
+      {/* 175 negara Natural Earth */}
+      {WORLD_CONTINENTS.map((c, i) => (
+        <g key={c.id} className="nj-intro-rise" style={{ animationDelay: `${0.1 + i * 0.08}s` }}>
+          {c.countries.map((country, j) => (
+            <path
+              key={`${c.id}-${j}`}
+              d={country.d}
+              fill={country.fill}
+              fillOpacity={0.85}
+              stroke="#0E1B33"
+              strokeWidth={0.55}
+              strokeLinejoin="round"
+            />
+          ))}
+        </g>
+      ))}
+
+      {/* Garis koneksi antar benua */}
+      {WORLD_ARCS.map((d, i) => (
+        <motion.path
+          key={d}
+          d={d}
+          fill="none"
+          stroke="#F5C82E"
+          strokeWidth={1.6}
+          strokeLinecap="round"
+          strokeDasharray="4 4"
+          initial={{ pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: 1, opacity: 0.9 }}
+          transition={{ duration: 1.3, delay: 0.35 + i * 0.1, ease: EASE }}
+        />
+      ))}
+
+      {/* Pin titik rasa ingin tahu */}
+      {WORLD_CONTINENTS.flatMap((c) =>
+        c.pins.map(([cx, cy], idx) => (
+          <g key={`${c.id}-${idx}`}>
+            <circle cx={cx} cy={cy} r={8} fill="#F5C82E" opacity={0.32} />
+            <circle cx={cx} cy={cy} r={3.5} fill="#F35231" stroke="#FFFFFF" strokeWidth={1.4} />
           </g>
-        );
-      })}
+        )),
+      )}
     </motion.svg>
   );
 }
@@ -48,7 +70,9 @@ export function IntroLines({ lines, gap = 0.5, delay = 0, className, css }: { li
       <div className={className}>
         {lines.map((l, i) => (
           <span key={l} className="block overflow-hidden pb-1">
-            <span className="nj-intro-line block" style={{ animationDelay: `${delay + i * gap}s` }}>{l}</span>
+            <span className="nj-intro-line block" style={{ animationDelay: `${delay + i * gap}s` }}>
+              {l}
+            </span>
           </span>
         ))}
       </div>
@@ -78,58 +102,11 @@ export function IntroTitle({ text, className, css }: { text: string; className?:
     <motion.h2
       className={className}
       initial={{ opacity: 0, letterSpacing: "0.6em", filter: "blur(8px)" }}
-      animate={{ opacity: 1, letterSpacing: "0.28em", filter: "blur(0px)" }}
-      transition={{ duration: 1.6, ease: EASE }}
+      animate={{ opacity: 1, letterSpacing: "0.24em", filter: "blur(0px)" }}
+      transition={{ duration: 1.5, ease: EASE }}
     >
       {text}
     </motion.h2>
-  );
-}
-
-/** Rangkaian foto dengan masker & gerak kamera pelan (Ken Burns), crossfade antar gambar. */
-export function IntroImages({ images, sceneMs }: { images: IntroImage[]; sceneMs: number }) {
-  const [idx, setIdx] = useState(0);
-  useEffect(() => {
-    if (images.length < 2) return;
-    const t = setTimeout(() => setIdx(1), sceneMs / 2);
-    return () => clearTimeout(t);
-  }, [images.length, sceneMs]);
-  const img = images[idx]!;
-  return (
-    <>
-      <motion.div
-        className="absolute inset-0"
-        initial={{ clipPath: "inset(18% 22% 18% 22% round 32px)" }}
-        animate={{ clipPath: "inset(0% 0% 0% 0% round 0px)" }}
-        transition={{ duration: 1.2, ease: EASE }}
-      >
-        <AnimatePresence initial={false}>
-          <motion.div
-            key={img.src}
-            className="absolute inset-0"
-            initial={{ opacity: 0, scale: 1.08 }}
-            animate={{ opacity: 1, scale: 1.0 }}
-            exit={{ opacity: 0 }}
-            transition={{ opacity: { duration: 0.9 }, scale: { duration: sceneMs / 1000 + 1, ease: "linear" } }}
-          >
-            <Image src={img.src} alt="" fill priority sizes="100vw" className="object-cover" />
-          </motion.div>
-        </AnimatePresence>
-        <div className="absolute inset-0 bg-gradient-to-t from-ocean-900 via-ocean-900/45 to-ocean-900/30" />
-      </motion.div>
-      <AnimatePresence mode="wait">
-        <motion.p
-          key={img.place}
-          className="absolute bottom-6 left-6 z-10 max-w-[70vw] text-[11px] text-cream-100/70 sm:left-10"
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <span className="font-semibold text-cream-100">{img.place}</span> · Foto: {img.credit}
-        </motion.p>
-      </AnimatePresence>
-    </>
   );
 }
 

@@ -1,36 +1,35 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Compass, Heart, Home, LayoutDashboard, LogOut, Users, UserRound } from "lucide-react";
-import { useAuth } from "@/features/auth/auth-context";
+import { Compass, Home, Map as MapIcon, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { buttonClass } from "./ui";
+
+export const YOUTUBE_URL = "https://www.youtube.com/@HanyaMauTau";
+export const INSTAGRAM_URL = "https://www.instagram.com/hanyamautau.id";
+export const TIKTOK_URL = "https://www.tiktok.com/@hanyamautau.id";
 
 export const NAV = [
   { href: "/", label: "Beranda", icon: Home },
-  { href: "/jelajahi", label: "Jelajahi", icon: Compass },
-  { href: "/pertukaran-budaya", label: "Pertukaran Budaya", short: "Budaya", icon: Users },
-  { href: "/favorit", label: "Favorit", icon: Heart },
-  { href: "/profil", label: "Profil", icon: UserRound },
+  { href: "/#video", label: "Video", icon: Play },
+  { href: "/#nusantara", label: "Peta", icon: MapIcon },
+  { href: "/jelajahi", label: "Eksplorasi", icon: Compass },
 ];
 
-const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
+const isActive = (path: string, href: string) =>
+  href === "/" ? path === "/" : href.startsWith("/#") ? false : path === href || path.startsWith(`${href}/`);
 
 export function Logo({ light }: { light?: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-2" aria-label="NusaJejak — Beranda">
-      <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-teal-600 to-ocean-800 text-white shadow-sm">
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
-          <path d="M3 18c3-1 5-4 7-8s4-6 7-6" strokeLinecap="round" />
-          <circle cx="17" cy="4" r="1.6" fill="currentColor" />
-          <path d="M3 21h18" strokeLinecap="round" />
-        </svg>
+    <Link href="/" className="flex items-center gap-2.5" aria-label="Hanya Mau Tau — Beranda">
+      <span className="relative size-9 overflow-hidden rounded-xl bg-terracotta-500 shadow-sm ring-2 ring-ocean-800/15">
+        <Image src="/mascot.png" alt="Maskot Hanya Mau Tau" fill sizes="36px" className="object-cover" />
       </span>
       <span className={cn("text-lg font-extrabold tracking-tight", light ? "text-white" : "text-ocean-800")}>
-        Nusa<span className="text-terracotta-500">Jejak</span>
+        Hanya<span className={light ? "text-sunny-400" : "text-terracotta-500"}>MauTau</span>
       </span>
     </Link>
   );
@@ -38,8 +37,6 @@ export function Logo({ light }: { light?: boolean }) {
 
 export function SiteHeader() {
   const path = usePathname();
-  const router = useRouter();
-  const { user, loading, logout } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 24);
@@ -83,39 +80,43 @@ export function SiteHeader() {
             ))}
           </ul>
         </nav>
-        <div className="flex items-center gap-2">
-          {loading ? (
-            <span className="h-9 w-20 animate-pulse rounded-full bg-cream-200" aria-hidden />
-          ) : user ? (
-            <>
-              {user.role !== "TRAVELER" && (
-                <Link href="/dasbor" className={buttonClass("outline", "sm", "hidden sm:inline-flex")}>
-                  <LayoutDashboard className="size-4" aria-hidden /> Dasbor
-                </Link>
-              )}
-              <button
-                type="button"
-                onClick={async () => {
-                  await logout();
-                  router.push("/");
-                  router.refresh();
-                }}
-                className={buttonClass("ghost", "sm")}
-              >
-                <LogOut className="size-4" aria-hidden /> <span className="hidden sm:inline">Keluar</span>
-                <span className="sr-only sm:hidden">Keluar</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <Link href="/masuk" className={buttonClass("ghost", "sm")}>
-                Masuk
-              </Link>
-              <Link href="/daftar" className={buttonClass("accent", "sm")}>
-                Daftar
-              </Link>
-            </>
-          )}
+        <div className="flex items-center gap-1.5">
+          <a
+            href={INSTAGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Instagram @hanyamautau.id"
+            title="Instagram @hanyamautau.id"
+            className="grid size-9 place-items-center rounded-full border border-ocean-800/15 bg-white text-ocean-800 transition-all hover:-translate-y-0.5 hover:border-terracotta-500 hover:text-terracotta-500"
+          >
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
+              <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
+              <circle cx="12" cy="12" r="4.2" />
+              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </a>
+          <a
+            href={TIKTOK_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="TikTok @hanyamautau.id"
+            title="TikTok @hanyamautau.id"
+            className="grid size-9 place-items-center rounded-full border border-ocean-800/15 bg-white text-ocean-800 transition-all hover:-translate-y-0.5 hover:border-terracotta-500 hover:text-terracotta-500"
+          >
+            <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden>
+              <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.76a4.85 4.85 0 0 1-1.01-.07Z" />
+            </svg>
+          </a>
+          <a
+            href={YOUTUBE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-terracotta-500 px-3.5 text-xs font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-terracotta-600 sm:text-sm"
+          >
+            <Play className="size-3.5 fill-current" aria-hidden />
+            <span className="hidden sm:inline">YouTube</span>
+            <span className="sm:hidden">YT</span>
+          </a>
         </div>
       </div>
     </header>
@@ -127,7 +128,7 @@ export function BottomNav() {
   const path = usePathname();
   return (
     <nav aria-label="Navigasi seluler" className="fixed inset-x-0 bottom-0 z-40 border-t border-ocean-800/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-      <ul className="grid grid-cols-5">
+      <ul className="grid grid-cols-4">
         {NAV.map((n) => {
           const active = isActive(path, n.href);
           return (
@@ -139,7 +140,7 @@ export function BottomNav() {
               >
                 {active && <motion.span layoutId="bottom-pill" className="absolute top-0 h-0.5 w-8 rounded-full bg-teal-600" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
                 <n.icon className={cn("size-5", active && "stroke-[2.5]")} aria-hidden />
-                {n.short ?? n.label}
+                {n.label}
               </Link>
             </li>
           );

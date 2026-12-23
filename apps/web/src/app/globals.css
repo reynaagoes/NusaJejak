@@ -1,25 +1,27 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ocean-50: #eef5f8;
-  --color-ocean-100: #d5e6ee;
-  --color-ocean-700: #1a4d68;
-  --color-ocean-800: #123b52;
-  --color-ocean-900: #0c2a3b;
-  --color-teal-500: #1aa39d;
-  --color-teal-600: #168b86;
-  --color-teal-700: #117470;
-  --color-cream-50: #fbfaf5;
-  --color-cream-100: #f7f4ec;
-  --color-cream-200: #ece6d6;
-  --color-terracotta-500: #c8754b;
-  --color-terracotta-600: #b2623a;
-  --color-ink: #202b31;
-  --color-ink-muted: #56636b;
+  --color-ocean-50: #fff1ed;
+  --color-ocean-100: #ffd8ce;
+  --color-ocean-700: #1b2d4f;
+  --color-ocean-800: #0e1b33;
+  --color-ocean-900: #091324;
+  --color-teal-500: #f76a4c;
+  --color-teal-600: #f35231;
+  --color-teal-700: #d94222;
+  --color-cream-50: #ffffff;
+  --color-cream-100: #faf8f2;
+  --color-cream-200: #f0eadc;
+  --color-terracotta-500: #f35231;
+  --color-terracotta-600: #d94222;
+  --color-sunny-400: #f5c82e;
+  --color-sunny-500: #e2b318;
+  --color-ink: #0e1b33;
+  --color-ink-muted: #4a5568;
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --radius-card: 1.25rem;
-  --shadow-card: 0 1px 2px rgb(18 59 82 / 0.06), 0 8px 24px -12px rgb(18 59 82 / 0.18);
+  --shadow-card: 0 3px 0 rgb(14 27 51 / 0.1), 0 12px 28px -16px rgb(14 27 51 / 0.25);
 }
 
 @layer base {

@@ -11,12 +11,16 @@ import "./globals.css";
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "NusaJejak — Jejak Budaya & Wisata Tersembunyi Nusantara", template: "%s · NusaJejak" },
+  title: { default: "Hanya Mau Tau — Pertanyaan Sepele, Jawaban Bikin Mikir", template: "%s · Hanya Mau Tau" },
   description:
-    "Temukan destinasi tersembunyi, narasi budaya lokal, etika berkunjung, akses transportasi, dan kegiatan pertukaran budaya di Indonesia.",
+    "Ruang eksplorasi edutainment untuk kamu yang cuma mau tau: video, Shorts, fakta unik, psikologi, sains sehari-hari, dan cerita tersembunyi di seluruh Indonesia.",
+  icons: {
+    icon: "/mascot.png",
+    apple: "/mascot.png",
+  },
 };
 
-export const viewport: Viewport = { themeColor: "#123B52", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#F35231", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

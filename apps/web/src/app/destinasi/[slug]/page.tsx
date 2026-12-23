@@ -2,11 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, ChevronLeft, HandHeart, MapPin } from "lucide-react";
+import { ChevronLeft, HandHeart, MapPin } from "lucide-react";
 import { CATEGORY_LABEL, type DestinationDetailDTO } from "@nusajejak/shared";
-import { EventCard } from "@/components/cards";
 import { Alert, Badge, Card, Container } from "@/components/ui";
-import { FavoriteButton } from "@/features/destinations/favorite-button";
 import { WikiReference } from "@/features/destinations/wiki-reference";
 import { AccessPanel } from "@/features/destinations/access-panel";
 import { StoryList } from "@/features/destinations/story-list";
@@ -16,7 +14,7 @@ type Params = Promise<{ slug: string }>;
 
 async function load(slug: string) {
   try {
-    return await serverApi<DestinationDetailDTO>(`/api/destinations/${encodeURIComponent(slug)}`, { auth: true });
+    return await serverApi<DestinationDetailDTO>(`/api/destinations/${encodeURIComponent(slug)}`);
   } catch (e) {
     if (e instanceof ServerApiError && e.status === 404) notFound();
     throw e;
@@ -94,8 +92,12 @@ export default async function DestinationPage({ params }: { params: Params }) {
 
         <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
           <Card className="p-6">
-            <FavoriteButton destinationId={d.id} initial={d.isFavorite} slug={d.slug} />
-            <p className="mt-4 text-sm text-ink-muted">{d.summary}</p>
+            <h2 className="text-lg font-bold">Ringkasan Singkat</h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">{d.summary}</p>
+            <div className="mt-4 flex flex-wrap gap-2 text-xs text-ink-muted">
+              <span className="rounded-full bg-ocean-50 px-3 py-1 font-medium text-ocean-800">{d.province}</span>
+              <span className="rounded-full bg-cream-200 px-3 py-1 font-medium text-ink">{CATEGORY_LABEL[d.category]}</span>
+            </div>
           </Card>
 
           <Card className="p-6">
@@ -115,19 +117,6 @@ export default async function DestinationPage({ params }: { params: Params }) {
               <p className="mt-3 text-sm text-ink-muted">Belum ada panduan etika.</p>
             )}
             <Alert tone="info" className="mt-4 text-xs">Aturan adat dapat berubah. Selalu ikuti arahan warga dan pemandu setempat.</Alert>
-          </Card>
-
-          <Card className="p-6">
-            <h2 className="flex items-center gap-2 text-lg font-bold">
-              <CalendarDays className="size-5 text-teal-600" aria-hidden /> Kegiatan di Sini
-            </h2>
-            {d.upcomingEvents.length ? (
-              <div className="mt-3 space-y-3">
-                {d.upcomingEvents.map((e) => <EventCard key={e.id} e={e} />)}
-              </div>
-            ) : (
-              <p className="mt-3 text-sm text-ink-muted">Belum ada kegiatan mendatang di destinasi ini.</p>
-            )}
           </Card>
         </aside>
       </Container>
