@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ExternalLink, Globe2, Map as MapIcon, Play, Sparkles, X } from "lucide-react";
+import { ArrowRight, ExternalLink, Globe2, Map as MapIcon, Play, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { YouTubeVideo } from "@/lib/youtube";
 import { CURIOSITY_ZONES, classifyVideoTopic, mapVideosToZones, type CuriosityZone } from "@/lib/youtube-topics";
@@ -110,6 +111,29 @@ function mapVideosToContinents(videos: YouTubeVideo[]): Record<ContinentId, YouT
   };
 
   videos.forEach((v, idx) => {
+    const hay = `${v.title} ${v.description}`.toLowerCase();
+    // Prioritaskan kecocokan benua/negara eksplisit
+    if (/(afrika|africa|sahara|mesir|egypt|kobalt)/.test(hay)) {
+      buckets.africa.push(v);
+      return;
+    }
+    if (/(indonesia|maluku|banda|weber|papua|asia|jepang|china|korea|india)/.test(hay)) {
+      buckets.asia.push(v);
+      return;
+    }
+    if (/(amerika|usa|nasa|voyager|popcorn|gruen)/.test(hay)) {
+      buckets.americas_north.push(v);
+      return;
+    }
+    if (/(eropa|europe|inggris|jerman|prancis|belanda)/.test(hay)) {
+      buckets.europe.push(v);
+      return;
+    }
+    if (/(australia|oseania|selandia baru)/.test(hay)) {
+      buckets.oceania.push(v);
+      return;
+    }
+
     const topic = classifyVideoTopic(v);
     if (topic === "ekonomi") buckets.americas_north.push(v);
     else if (topic === "psikologi") buckets.europe.push(v);
@@ -446,25 +470,42 @@ export function CuriosityMap({ videos }: { videos: YouTubeVideo[] }) {
 
                 <div className="mt-3 flex-1 space-y-2.5 overflow-y-auto pr-1">
                   {selectedMeta.videos.map((v) => (
-                    <button
+                    <div
                       key={v.id}
-                      type="button"
-                      onClick={() => setPlaying(v)}
-                      className="group flex w-full items-center gap-3 rounded-xl bg-cream-100 p-2 text-left ring-1 ring-ocean-800/10 transition hover:ring-terracotta-500"
+                      className="group flex items-center gap-3 rounded-xl bg-cream-100 p-2 ring-1 ring-ocean-800/10 transition hover:ring-terracotta-500"
                     >
-                      <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg bg-ocean-900">
+                      <button
+                        type="button"
+                        onClick={() => setPlaying(v)}
+                        className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg bg-ocean-900"
+                        aria-label={`Putar ${v.title}`}
+                      >
                         <Image src={v.thumbnailUrl} alt={v.title} fill unoptimized sizes="96px" className="object-cover transition-transform group-hover:scale-105" />
                         <span className="absolute inset-0 grid place-items-center bg-ocean-900/25">
                           <Play className="size-4 fill-white text-white" aria-hidden />
                         </span>
-                      </div>
+                      </button>
                       <div className="min-w-0 flex-1">
-                        <span className="inline-block rounded-full bg-sunny-400/60 px-2 py-0.5 text-[10px] font-bold text-ocean-900">
-                          {v.isShort ? "Shorts" : "Video"}
-                        </span>
-                        <p className="mt-1 line-clamp-2 text-xs font-bold leading-snug text-ocean-800">{v.title}</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-block rounded-full bg-sunny-400/60 px-2 py-0.5 text-[10px] font-bold text-ocean-900">
+                            {v.isShort ? "Shorts" : "Video"}
+                          </span>
+                          <Link
+                            href={`/episode/${v.id}`}
+                            className="inline-flex items-center gap-0.5 text-[10px] font-bold text-terracotta-600 hover:underline"
+                          >
+                            Baca <ArrowRight className="size-2.5" aria-hidden />
+                          </Link>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setPlaying(v)}
+                          className="mt-1 line-clamp-2 text-left text-xs font-bold leading-snug text-ocean-800 hover:text-terracotta-600"
+                        >
+                          {v.title}
+                        </button>
                       </div>
-                    </button>
+                    </div>
                   ))}
                   {selectedMeta.videos.length === 0 && (
                     <p className="rounded-xl bg-cream-100 p-4 text-xs text-ink-muted">Belum ada video di zona ini.</p>
@@ -531,20 +572,31 @@ export function CuriosityMap({ videos }: { videos: YouTubeVideo[] }) {
             </div>
             <div className="mt-3 space-y-2">
               {selectedMeta.videos.map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => setPlaying(v)}
-                  className="flex w-full items-center gap-3 rounded-xl bg-cream-100 p-2 text-left"
-                >
-                  <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg bg-ocean-900">
+                <div key={v.id} className="flex items-center gap-3 rounded-xl bg-cream-100 p-2">
+                  <button
+                    type="button"
+                    onClick={() => setPlaying(v)}
+                    className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg bg-ocean-900"
+                    aria-label={`Putar ${v.title}`}
+                  >
                     <Image src={v.thumbnailUrl} alt={v.title} fill unoptimized sizes="96px" className="object-cover" />
-                  </div>
+                  </button>
                   <div className="min-w-0 flex-1">
-                    <span className="text-[10px] font-bold uppercase text-terracotta-600">{v.isShort ? "Shorts" : "Video"}</span>
-                    <p className="line-clamp-2 text-xs font-bold text-ocean-800">{v.title}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase text-terracotta-600">{v.isShort ? "Shorts" : "Video"}</span>
+                      <Link href={`/episode/${v.id}`} className="text-[10px] font-bold text-ocean-800 hover:text-terracotta-600">
+                        Baca →
+                      </Link>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPlaying(v)}
+                      className="mt-0.5 line-clamp-2 text-left text-xs font-bold text-ocean-800"
+                    >
+                      {v.title}
+                    </button>
                   </div>
-                </button>
+                </div>
               ))}
             </div>
           </motion.div>
@@ -567,11 +619,18 @@ export function CuriosityMap({ videos }: { videos: YouTubeVideo[] }) {
             <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-3.5 text-white">
               <p className="truncate text-sm font-bold">{playing.title}</p>
               <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  href={`/episode/${playing.id}`}
+                  onClick={() => setPlaying(null)}
+                  className="inline-flex items-center gap-1 rounded-full bg-sunny-400 px-3 py-1.5 text-xs font-extrabold text-ocean-900 hover:bg-sunny-500"
+                >
+                  Baca Pembahasan <ArrowRight className="size-3.5" aria-hidden />
+                </Link>
                 <a
                   href={playing.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+                  className="hidden items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 sm:inline-flex"
                 >
                   YouTube <ExternalLink className="size-3.5" aria-hidden />
                 </a>

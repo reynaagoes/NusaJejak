@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { INSTAGRAM_URL, Logo, TIKTOK_URL, YOUTUBE_URL } from "./site-header";
+import { ReplayIntroButton } from "./replay-intro-button";
 
 export function SiteFooter() {
   return (
@@ -15,6 +16,7 @@ export function SiteFooter() {
           <h2 className="mb-3 text-sm font-bold text-white">Jelajahi</h2>
           <ul className="space-y-2 text-sm">
             <li><Link className="hover:text-sunny-400" href="/">Beranda</Link></li>
+            <li><Link className="hover:text-sunny-400" href="/#pembahasan">Artikel &amp; Pembahasan</Link></li>
             <li><Link className="hover:text-sunny-400" href="/#nusantara">Peta Topik</Link></li>
             <li><Link className="hover:text-sunny-400" href="/jelajahi">Eksplorasi</Link></li>
             <li>
@@ -45,9 +47,10 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-ocean-100/60 sm:px-6">
-          © {new Date().getFullYear()} Hanya Mau Tau — Pertanyaan Sepele, Jawaban Bikin Mikir.
-        </p>
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-5 text-xs text-ocean-100/60 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>© {new Date().getFullYear()} Hanya Mau Tau — Pertanyaan Sepele, Jawaban Bikin Mikir.</p>
+          <ReplayIntroButton />
+        </div>
       </div>
     </footer>
   );

@@ -1,24 +1,15 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ExternalLink, Eye, Film, Play, Radio, Smartphone, X } from "lucide-react";
+import { ArrowRight, BookOpenText, ExternalLink, Eye, Film, Play, Radio, Smartphone, X } from "lucide-react";
 import type { YouTubeChannelData, YouTubeVideo } from "@/lib/youtube";
+import { classifyVideoTopic, getTopicMeta } from "@/lib/youtube-topics";
+import { cleanExcerpt, estimateReadMinutes, formatCompact, formatPublished } from "@/lib/youtube-format";
 import { cn } from "@/lib/cn";
 
 type Filter = "all" | "shorts" | "videos";
-
-function formatCompact(n?: number): string | null {
-  if (n == null || Number.isNaN(n)) return null;
-  return new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 }).format(n);
-}
-
-function formatPublished(iso: string): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
-}
 
 /**
  * Thumbnail cerdas dengan fallback otomatis:
@@ -83,6 +74,9 @@ function YouTubeThumb({ video, isShortCard }: { video: YouTubeVideo; isShortCard
 function VideoCard({ v, onPlay, variant }: { v: YouTubeVideo; onPlay: (v: YouTubeVideo) => void; variant: "short" | "video" }) {
   const isShortCard = variant === "short";
   const views = formatCompact(v.viewCount);
+  const topic = getTopicMeta(classifyVideoTopic(v));
+  const excerpt = cleanExcerpt(v.description, isShortCard ? 85 : 130);
+  const readMin = estimateReadMinutes(v.description);
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-[22px] border border-ocean-800/10 bg-white shadow-[var(--shadow-card)] transition-transform duration-300 hover:-translate-y-1">
@@ -130,27 +124,46 @@ function VideoCard({ v, onPlay, variant }: { v: YouTubeVideo; onPlay: (v: YouTub
       </button>
 
       <div className="flex flex-1 flex-col p-4">
-        <h4 className="line-clamp-2 text-sm font-bold leading-snug text-ocean-800 sm:text-base">{v.title}</h4>
-        {!isShortCard && v.description && (
-          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-muted">{v.description}</p>
+        <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
+          <span className="font-bold text-terracotta-600">{topic.shortLabel}</span>
+          <span className="text-ink-muted">{formatPublished(v.publishedAt)}</span>
+        </div>
+
+        <Link
+          href={`/episode/${v.id}`}
+          className="line-clamp-2 text-sm font-bold leading-snug text-ocean-800 transition-colors hover:text-terracotta-600 sm:text-[15px]"
+        >
+          {v.title}
+        </Link>
+
+        {!isShortCard && excerpt && (
+          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-muted">{excerpt}</p>
         )}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-3 text-xs text-ink-muted">
-          <span className="flex items-center gap-3">
+
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-ocean-800/8 pt-3 text-xs">
+          <Link
+            href={`/episode/${v.id}`}
+            className="inline-flex items-center gap-1 font-bold text-ocean-800 transition-colors hover:text-terracotta-600"
+          >
+            <BookOpenText className="size-3.5 text-terracotta-500" aria-hidden />
+            {isShortCard ? "Bahasan" : `Baca (${readMin} mnt)`}
+          </Link>
+          <span className="flex items-center gap-2.5 text-ink-muted">
             {views && (
               <span className="inline-flex items-center gap-1 font-medium">
                 <Eye className="size-3.5" aria-hidden /> {views}
               </span>
             )}
-            <span>{formatPublished(v.publishedAt)}</span>
+            <a
+              href={v.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Buka ${v.title} di YouTube`}
+              className="inline-flex items-center gap-1 font-semibold hover:text-terracotta-600"
+            >
+              <ExternalLink className="size-3.5" aria-hidden />
+            </a>
           </span>
-          <a
-            href={v.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-1 font-bold text-terracotta-600 hover:underline"
-          >
-            YouTube <ExternalLink className="size-3" aria-hidden />
-          </a>
         </div>
       </div>
     </article>
@@ -375,13 +388,20 @@ export function YouTubeChannelSection({ data }: { data: YouTubeChannelData }) {
                 <p className="truncate text-sm font-bold">{active.title}</p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  href={`/episode/${active.id}`}
+                  onClick={() => setActive(null)}
+                  className="inline-flex items-center gap-1 rounded-full bg-sunny-400 px-3 py-1.5 text-xs font-extrabold text-ocean-900 hover:bg-sunny-500"
+                >
+                  Baca Pembahasan <ArrowRight className="size-3.5" aria-hidden />
+                </Link>
                 <a
                   href={active.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+                  className="hidden items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 sm:inline-flex"
                 >
-                  Buka di YouTube <ExternalLink className="size-3.5" aria-hidden />
+                  YouTube <ExternalLink className="size-3.5" aria-hidden />
                 </a>
                 <button
                   type="button"

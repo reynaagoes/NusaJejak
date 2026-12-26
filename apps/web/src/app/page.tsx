@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpenText, Brain, Compass, Lightbulb, Map as MapIcon, Play, Sparkles, TrendingUp } from "lucide-react";
 import { Container, SectionHeading } from "@/components/ui";
 import { INSTAGRAM_URL, TIKTOK_URL, YOUTUBE_URL } from "@/components/site-header";
+import { DiscussionSection } from "@/components/discussion-section";
 import { YouTubeChannelSection } from "@/components/youtube-section";
 import { Hero } from "@/features/home/hero";
 import { ArchipelagoSection } from "@/features/home/archipelago-section";
@@ -56,6 +57,30 @@ export default async function HomePage() {
           <YouTubeChannelSection data={yt} />
         </Container>
       </section>
+
+      {/* ---------- Artikel & Pembahasan Minimalis ---------- */}
+      {yt.videos.length > 0 && (
+        <section id="pembahasan" aria-labelledby="pembahasan-h" className="scroll-mt-20 pt-20 sm:pt-24">
+          <Container>
+            <Reveal>
+              <SectionHeading
+                eyebrow="Artikel & Pembahasan"
+                title="Lebih suka baca? Kulik ringkasannya di sini"
+                description="Setiap episode dilengkapi halaman pembahasan bersih — bebas distraksi, langsung ke inti ceritanya."
+                action={
+                  <Link
+                    href="/jelajahi"
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-ocean-800/15 bg-white px-4 text-sm font-bold text-ocean-800 transition-colors hover:bg-ocean-50"
+                  >
+                    Semua episode <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                }
+              />
+            </Reveal>
+            <DiscussionSection videos={yt.videos} />
+          </Container>
+        </section>
+      )}
 
       {/* ---------- Peta Dunia Rasa Ingin Tahu ---------- */}
       <section id="nusantara" aria-labelledby="nusantara-h" className="scroll-mt-20 pt-20 sm:pt-24">

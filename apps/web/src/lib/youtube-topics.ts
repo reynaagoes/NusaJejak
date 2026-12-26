@@ -5,6 +5,7 @@ export type TopicId = "psikologi" | "ekonomi" | "sains" | "sehari-hari";
 export interface CuriosityTopic {
   id: TopicId;
   label: string;
+  shortLabel: string;
   shortDesc: string;
   keywords: string[];
 }
@@ -12,8 +13,9 @@ export interface CuriosityTopic {
 export const CURIOSITY_TOPICS: CuriosityTopic[] = [
   {
     id: "psikologi",
-    label: "Psikologi & Otak",
-    shortDesc: "Kenapa otak, kebiasaan, dan perasaan kita sering bikin keputusan aneh.",
+    label: "Psikologi & Tubuh",
+    shortLabel: "Psikologi",
+    shortDesc: "Kenapa otak, tubuh, kebiasaan, dan perasaan kita sering bikin kita kaget.",
     keywords: [
       "psikologi",
       "otak",
@@ -33,14 +35,23 @@ export const CURIOSITY_TOPICS: CuriosityTopic[] = [
       "ingat",
       "manusia",
       "efek",
+      "makan siang",
+      "ngantuk",
+      "mengantuk",
+      "mata langsung berat",
+      "hipnotis",
+      "tubuh",
+      "darah",
     ],
   },
   {
     id: "ekonomi",
-    label: "Ekonomi & Trik Bisnis",
-    shortDesc: "Trik harga, tata letak mall, bioskop, sampai fenomena uang sehari-hari.",
+    label: "Ekonomi & Geopolitik",
+    shortLabel: "Ekonomi",
+    shortDesc: "Trik harga, tata letak mall, kekayaan negara, sampai fenomena uang sehari-hari.",
     keywords: [
       "ekonomi",
+      "ekonom",
       "harga",
       "uang",
       "mall",
@@ -63,12 +74,22 @@ export const CURIOSITY_TOPICS: CuriosityTopic[] = [
       "murah",
       "gratis",
       "biaya",
+      "kemiskinan",
+      "miskin",
+      "kaya",
+      "emas",
+      "berlian",
+      "kobalt",
+      "stabil",
+      "konspirasi",
+      "dunia",
     ],
   },
   {
     id: "sains",
-    label: "Sains & Teknologi",
-    shortDesc: "Penjelasan ilmiah di balik tombol lift, gadget, dan benda di sekitar kita.",
+    label: "Sains & Alam Semesta",
+    shortLabel: "Sains",
+    shortDesc: "Penjelasan ilmiah di balik luar angkasa, fisika material, dan fenomena bumi.",
     keywords: [
       "sains",
       "fisika",
@@ -80,6 +101,9 @@ export const CURIOSITY_TOPICS: CuriosityTopic[] = [
       "hp",
       "listrik",
       "bumi",
+      "kerak bumi",
+      "palung",
+      "jurang",
       "air",
       "langit",
       "cahaya",
@@ -92,11 +116,23 @@ export const CURIOSITY_TOPICS: CuriosityTopic[] = [
       "internet",
       "ai",
       "algoritma",
+      "alam semesta",
+      "galaksi",
+      "voyager",
+      "luar angkasa",
+      "supermoon",
+      "logam",
+      "baja",
+      "peluru",
+      "kaca",
+      "cairan",
+      "ilmuwan",
     ],
   },
   {
     id: "sehari-hari",
     label: "Fenomena Sehari-hari",
+    shortLabel: "Sehari-hari",
     shortDesc: "Pertanyaan sepele yang sering lewat tapi jarang banget kita cari jawabannya.",
     keywords: ["kenapa", "kok bisa", "alasan", "rahasia", "fakta", "ternyata", "unik", "aneh", "sehari"],
   },
@@ -104,13 +140,23 @@ export const CURIOSITY_TOPICS: CuriosityTopic[] = [
 
 export function classifyVideoTopic(video: YouTubeVideo): TopicId {
   const hay = `${video.title} ${video.description}`.toLowerCase();
+  let bestTopic: TopicId = "sehari-hari";
+  let bestScore = 0;
+
   for (const topic of CURIOSITY_TOPICS) {
     if (topic.id === "sehari-hari") continue;
-    if (topic.keywords.some((kw) => hay.includes(kw))) {
-      return topic.id;
+    let score = 0;
+    for (const kw of topic.keywords) {
+      if (video.title.toLowerCase().includes(kw)) score += 3;
+      else if (hay.includes(kw)) score += 1;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestTopic = topic.id;
     }
   }
-  return "sehari-hari";
+
+  return bestTopic;
 }
 
 export function getTopicMeta(id: TopicId): CuriosityTopic {
@@ -136,22 +182,22 @@ export const CURIOSITY_ZONES: CuriosityZone[] = [
   {
     regionId: "jawa",
     name: "Jawa",
-    tagline: "Zona Ekonomi & Trik Bisnis",
-    description: "Kenapa mall, minimarket, dan bioskop dirancang bikin kita betah belanja?",
+    tagline: "Zona Ekonomi & Geopolitik",
+    description: "Kenapa mall, minimarket, dan stabilitas ekonomi Indonesia jadi sorotan dunia?",
     topicHint: "ekonomi",
   },
   {
     regionId: "kalimantan",
     name: "Kalimantan",
     tagline: "Zona Sains & Teknologi",
-    description: "Sains populer di balik mesin, tombol lift, dan benda yang kita pakai tiap hari.",
+    description: "Sains populer di balik material unik, mesin, dan benda yang kita pakai tiap hari.",
     topicHint: "sains",
   },
   {
     regionId: "sulawesi",
     name: "Sulawesi",
-    tagline: "Zona Psikologi & Otak",
-    description: "Rahasia cara otak kita mengambil keputusan, merasa, dan membandingkan.",
+    tagline: "Zona Psikologi & Tubuh",
+    description: "Rahasia cara otak dan tubuh kita bekerja, merasa, dan mengambil keputusan.",
     topicHint: "psikologi",
   },
   {
@@ -164,13 +210,13 @@ export const CURIOSITY_ZONES: CuriosityZone[] = [
   {
     regionId: "maluku_papua",
     name: "Maluku & Papua",
-    tagline: "Zona Rahasia & Penasaran",
-    description: "Pertanyaan random tapi seru yang bikin kita bilang 'oh, ternyata gitu!'.",
+    tagline: "Zona Misteri Laut & Bumi",
+    description: "Termasuk rahasia Palung Weber di Laut Banda hingga misteri alam Nusantara timur.",
     topicHint: "mix",
   },
 ];
 
-/** Distribusikan video asli @HanyaMauTau ke 6 zona peta kepulauan secara deterministik. */
+/** Distribusikan video asli @HanyaMauTau ke 6 zona Indonesia berdasarkan lokasi disebut dulu, lalu topik. */
 export function mapVideosToZones(videos: YouTubeVideo[]): Record<CuriosityZone["regionId"], YouTubeVideo[]> {
   const buckets: Record<CuriosityZone["regionId"], YouTubeVideo[]> = {
     sumatra: [],
@@ -182,6 +228,29 @@ export function mapVideosToZones(videos: YouTubeVideo[]): Record<CuriosityZone["
   };
 
   videos.forEach((v, idx) => {
+    const hay = `${v.title} ${v.description}`.toLowerCase();
+    // Prioritaskan kecocokan geografis eksplisit di judul/deskripsi
+    if (/(maluku|banda|weber|papua|raja ampat)/.test(hay)) {
+      buckets.maluku_papua.push(v);
+      return;
+    }
+    if (/(sulawesi|makassar|toraja|manado)/.test(hay)) {
+      buckets.sulawesi.push(v);
+      return;
+    }
+    if (/(bali|lombok|flores|ntt|ntb|komodo)/.test(hay)) {
+      buckets.bali_nt.push(v);
+      return;
+    }
+    if (/(kalimantan|borneo|ikn)/.test(hay)) {
+      buckets.kalimantan.push(v);
+      return;
+    }
+    if (/(sumatra|sumatera|aceh|medan|padang|palembang)/.test(hay)) {
+      buckets.sumatra.push(v);
+      return;
+    }
+
     const topic = classifyVideoTopic(v);
     if (topic === "ekonomi") buckets.jawa.push(v);
     else if (topic === "sains") buckets.kalimantan.push(v);
@@ -192,7 +261,6 @@ export function mapVideosToZones(videos: YouTubeVideo[]): Record<CuriosityZone["
     }
   });
 
-  // Jika ada zona yang masih kosong sementara total video tersedia, isi merata agar tiap pulau hidup.
   if (videos.length > 0) {
     (Object.keys(buckets) as CuriosityZone["regionId"][]).forEach((key, idx) => {
       if (buckets[key].length === 0) {
@@ -204,4 +272,13 @@ export function mapVideosToZones(videos: YouTubeVideo[]): Record<CuriosityZone["
   }
 
   return buckets;
+}
+
+/** Cari video terkait berdasarkan topik yang sama, sisanya diisi video terbaru lainnya. */
+export function getRelatedVideos(target: YouTubeVideo, allVideos: YouTubeVideo[], limit = 4): YouTubeVideo[] {
+  const targetTopic = classifyVideoTopic(target);
+  const others = allVideos.filter((v) => v.id !== target.id);
+  const sameTopic = others.filter((v) => classifyVideoTopic(v) === targetTopic);
+  const rest = others.filter((v) => classifyVideoTopic(v) !== targetTopic);
+  return [...sameTopic, ...rest].slice(0, limit);
 }

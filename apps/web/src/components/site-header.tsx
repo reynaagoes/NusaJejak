@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Compass, Home, Map as MapIcon, Play } from "lucide-react";
+import { BookOpenText, Compass, Home, Map as MapIcon, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export const YOUTUBE_URL = "https://www.youtube.com/@HanyaMauTau";
@@ -13,10 +13,11 @@ export const INSTAGRAM_URL = "https://www.instagram.com/hanyamautau.id";
 export const TIKTOK_URL = "https://www.tiktok.com/@hanyamautau.id";
 
 export const NAV = [
-  { href: "/", label: "Beranda", icon: Home },
-  { href: "/#video", label: "Video", icon: Play },
-  { href: "/#nusantara", label: "Peta", icon: MapIcon },
-  { href: "/jelajahi", label: "Eksplorasi", icon: Compass },
+  { href: "/", label: "Beranda", short: "Beranda", icon: Home },
+  { href: "/#video", label: "Video", short: "Video", icon: Play },
+  { href: "/#pembahasan", label: "Pembahasan", short: "Baca", icon: BookOpenText },
+  { href: "/#nusantara", label: "Peta", short: "Peta", icon: MapIcon },
+  { href: "/jelajahi", label: "Eksplorasi", short: "Cari", icon: Compass },
 ];
 
 const isActive = (path: string, href: string) =>
@@ -128,7 +129,7 @@ export function BottomNav() {
   const path = usePathname();
   return (
     <nav aria-label="Navigasi seluler" className="fixed inset-x-0 bottom-0 z-40 border-t border-ocean-800/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-      <ul className="grid grid-cols-4">
+      <ul className="grid grid-cols-5">
         {NAV.map((n) => {
           const active = isActive(path, n.href);
           return (
@@ -140,7 +141,7 @@ export function BottomNav() {
               >
                 {active && <motion.span layoutId="bottom-pill" className="absolute top-0 h-0.5 w-8 rounded-full bg-teal-600" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
                 <n.icon className={cn("size-5", active && "stroke-[2.5]")} aria-hidden />
-                {n.label}
+                {n.short}
               </Link>
             </li>
           );

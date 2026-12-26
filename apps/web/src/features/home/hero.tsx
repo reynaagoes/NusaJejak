@@ -57,7 +57,10 @@ export function Hero({ image, credit, name }: { image: string | null; credit: st
               <a href="#video" className="inline-flex items-center gap-2 text-sm font-bold text-sunny-400 hover:underline">
                 <ChevronDown className="size-4 motion-safe:animate-bounce" aria-hidden /> Tonton video &amp; Shorts
               </a>
-              <a href="#nusantara" className="inline-flex items-center gap-2 text-sm font-semibold text-cream-100/80 hover:text-white">
+              <a href="#pembahasan" className="inline-flex items-center gap-2 text-sm font-semibold text-cream-100/90 hover:text-white">
+                Baca pembahasan
+              </a>
+              <a href="#nusantara" className="inline-flex items-center gap-2 text-sm font-semibold text-cream-100/75 hover:text-white">
                 Lihat peta rasa ingin tahu
               </a>
             </motion.div>
