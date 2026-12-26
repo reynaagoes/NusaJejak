@@ -1,7 +1,22 @@
 /**
- * Helper pemformatan konten YouTube (aman dipakai di server maupun klien).
- * Membersihkan deskripsi mentah menjadi paragraf pembahasan yang rapi & minimalis.
+ * Helper pemformatan & parser terstruktur konten YouTube (aman dipakai di server maupun klien).
+ * Memisahkan deskripsi mentah menjadi: paragraf pembahasan, chapters (timestamp),
+ * referensi sains, kredit & lisensi, serta hashtag.
  */
+
+export interface EpisodeChapter {
+  time: string;
+  seconds: number;
+  title: string;
+}
+
+export interface ParsedDescription {
+  paragraphs: string[];
+  chapters: EpisodeChapter[];
+  references: string[];
+  credits: string[];
+  hashtags: string[];
+}
 
 export function formatCompact(n?: number): string | null {
   if (n == null || Number.isNaN(n)) return null;
@@ -24,46 +39,150 @@ export function extractHashtags(raw: string): string[] {
     if (normalized === "#shorts" || normalized === "#short" || seen.has(normalized)) continue;
     seen.add(normalized);
     clean.push(tag.slice(1));
-    if (clean.length >= 6) break;
+    if (clean.length >= 8) break;
   }
   return clean;
 }
 
-/**
- * Pisahkan deskripsi YouTube menjadi paragraf bersih:
- * - membuang baris yang isinya hanya hashtag atau tautan sosmed berulang
- * - membuang tanda kutip pembuka/penutup tunggal berlebih bila ada
- */
-export function cleanDescriptionParagraphs(raw: string): string[] {
-  if (!raw) return [];
-  const normalized = raw.replace(/\r\n/g, "\n").trim();
-  const blocks = normalized
-    .split(/\n{2,}/)
-    .map((b) =>
-      b
-        .split("\n")
-        .map((line) => line.trim())
-        .filter((line) => {
-          if (!line) return false;
-          // Lewati baris yang hanya berisi #hashtag
-          if (/^(#[\p{L}\p{N}_]+\s*)+$/u.test(line)) return false;
-          // Lewati baris link kosong/promo pendek berlabel subscribe/follow
-          if (/^(subscribe|follow|jangan lupa)/i.test(line) && line.length < 90) return false;
-          return true;
-        })
-        .join(" ")
-        // Bersihkan hashtag yang menempel di ujung kalimat
-        .replace(/(\s+#[\p{L}\p{N}_]+)+\s*$/gu, "")
-        .trim(),
-    )
-    .filter((b) => b.length > 0);
-
-  return blocks;
+function parseTimestampToSeconds(ts: string): number {
+  const parts = ts.split(":").map(Number);
+  if (parts.some((p) => Number.isNaN(p))) return 0;
+  if (parts.length === 3) return parts[0]! * 3600 + parts[1]! * 60 + parts[2]!;
+  if (parts.length === 2) return parts[0]! * 60 + parts[1]!;
+  return parts[0] ?? 0;
 }
 
-/** Ringkasan 1 paragraf rapi untuk kartu (bebas hashtag spam). */
+function stripLeadingEmojis(line: string): string {
+  return line.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/gu, "").trim();
+}
+
+function isChapterHeader(line: string): boolean {
+  const clean = stripLeadingEmojis(line).toUpperCase();
+  return /^(CHAPTERS?|TIMESTAMPS?|DAFTAR ISI|BAB|TIMELINE)\b/.test(clean) && clean.length < 40;
+}
+
+function isReferenceHeader(line: string): boolean {
+  const clean = stripLeadingEmojis(line).toUpperCase();
+  return /^(REFERENSI|SUMBER|REFERENCES?|SOURCES?|DAFTAR PUSTAKA)\b/.test(clean) && clean.length < 60;
+}
+
+function isCreditHeader(line: string): boolean {
+  const clean = stripLeadingEmojis(line).toUpperCase();
+  return /^(ATTRIBUTION|KREDIT|CREDITS?|LISENSI|LICENSE|MUSIC|MUSIK)\b/.test(clean) && clean.length < 60;
+}
+
+const CHAPTER_LINE_RE = /^(\d{1,2}:\d{2}(?::\d{2})?)\s*(?:[-–—|•·]\s*)?(.+)$/;
+
+/** Parser utama deskripsi YouTube -> paragraf, chapters, referensi, kredit, dan hashtag. */
+export function parseStructuredDescription(raw: string): ParsedDescription {
+  const result: ParsedDescription = {
+    paragraphs: [],
+    chapters: [],
+    references: [],
+    credits: [],
+    hashtags: extractHashtags(raw),
+  };
+
+  if (!raw) return result;
+
+  const lines = raw.replace(/\r\n/g, "\n").split("\n");
+  type Section = "prose" | "chapters" | "references" | "credits";
+  let section: Section = "prose";
+  let proseBuffer: string[] = [];
+
+  const flushProse = () => {
+    const joined = proseBuffer
+      .join(" ")
+      .replace(/(\s+#[\p{L}\p{N}_]+)+\s*$/gu, "")
+      .trim();
+    if (joined) result.paragraphs.push(joined);
+    proseBuffer = [];
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+
+    if (!line) {
+      flushProse();
+      continue;
+    }
+
+    // Lewati baris yang murni berisi #hashtag
+    if (/^(#[\p{L}\p{N}_]+\s*)+$/u.test(line)) {
+      flushProse();
+      continue;
+    }
+
+    // Lewati baris promo singkat
+    if (/^(subscribe|follow|jangan lupa)/i.test(line) && line.length < 90) {
+      continue;
+    }
+
+    // Deteksi perpindahan seksi dari heading
+    if (isChapterHeader(line)) {
+      flushProse();
+      section = "chapters";
+      continue;
+    }
+    if (isReferenceHeader(line)) {
+      flushProse();
+      section = "references";
+      continue;
+    }
+    if (isCreditHeader(line)) {
+      flushProse();
+      section = "credits";
+      continue;
+    }
+
+    // Deteksi baris timestamp meskipun tanpa heading CHAPTERS
+    const chapterMatch = line.match(CHAPTER_LINE_RE);
+    if (chapterMatch && (section === "chapters" || (section === "prose" && parseTimestampToSeconds(chapterMatch[1]!) >= 0 && result.chapters.length > 0))) {
+      result.chapters.push({
+        time: chapterMatch[1]!,
+        seconds: parseTimestampToSeconds(chapterMatch[1]!),
+        title: chapterMatch[2]!.trim(),
+      });
+      section = "chapters";
+      continue;
+    }
+
+    if (section === "chapters") {
+      // Baris tidak diawali timestamp -> kembali ke prose atau diabaikan bila header baru
+      section = "prose";
+      proseBuffer.push(line);
+      continue;
+    }
+
+    if (section === "references") {
+      const cleaned = line.replace(/^(?:\d+[.)]\s*|[-–—•·]\s*)/, "").trim();
+      if (cleaned) result.references.push(cleaned);
+      continue;
+    }
+
+    if (section === "credits") {
+      const cleaned = line.replace(/^[-–—•·]\s*/, "").trim();
+      if (cleaned) result.credits.push(cleaned);
+      continue;
+    }
+
+    // Section === "prose"
+    // Jika baris adalah item bernomor pendek setelah paragraf kosong, tetap rapikan
+    proseBuffer.push(line);
+  }
+
+  flushProse();
+  return result;
+}
+
+/** Hanya ambil paragraf prosa bersih (kompatibel dengan helper lama). */
+export function cleanDescriptionParagraphs(raw: string): string[] {
+  return parseStructuredDescription(raw).paragraphs;
+}
+
+/** Ringkasan 1 paragraf rapi untuk kartu (bebas hashtag spam & daftar chapter/kredit). */
 export function cleanExcerpt(raw: string, maxLength = 155): string {
-  const paras = cleanDescriptionParagraphs(raw);
+  const paras = parseStructuredDescription(raw).paragraphs;
   const text = paras.join(" ").replace(/\s+/g, " ").trim();
   if (!text) return "";
   if (text.length <= maxLength) return text;
@@ -74,7 +193,8 @@ export function cleanExcerpt(raw: string, maxLength = 155): string {
 
 /** Estimasi waktu baca artikel pembahasan (minimal 1 menit). */
 export function estimateReadMinutes(raw: string): number {
-  const text = cleanDescriptionParagraphs(raw).join(" ");
+  const parsed = parseStructuredDescription(raw);
+  const text = [...parsed.paragraphs, ...parsed.references].join(" ");
   const words = text.split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 180));
 }
